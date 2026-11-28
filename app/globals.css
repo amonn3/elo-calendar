@@ -170,3 +170,14 @@ html{font-size:16px}
 .hue-wheel .hue-reset .color-swatch{position:static;margin:0;transform:none;width:18px;height:18px}
 .hue-wheel .hue-reset[aria-checked="true"]{color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .modal-actions .hide-calendar{margin-right:auto;display:flex;align-items:center;gap:7px}
+.hidden-calendars{margin:4px 0 6px}
+.hidden-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:6px 2px;color:var(--muted);font-size:0.75rem;font-weight:550}
+.hidden-toggle:hover,.hidden-toggle:focus-visible{color:var(--ink)}
+.hidden-toggle svg:last-child{margin-left:auto;transition:transform .15s}
+.hidden-toggle svg.open{transform:rotate(180deg)}
+.hidden-row{display:flex;align-items:center;gap:6px;padding:4px 2px 4px 21px;color:var(--muted)}
+.hidden-row>span{flex:1;min-width:0;display:grid}
+.hidden-row strong,.hidden-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hidden-row strong{font-size:0.8125rem;font-weight:550}
+.hidden-row small{font-size:0.6875rem}
+.hidden-row .account-manage{margin-bottom:0}
