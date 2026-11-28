@@ -20,19 +20,19 @@ const account: Account = { id: holidays, connectionId: connection, calendarId: '
 test('without a saved preference a calendar keeps its provider name and color and stays listed', async () => {
   await ready();
   const [applied] = prefs.applyPreferences([account], await prefs.listPreferences('pref-owner'));
-  assert.deepEqual({ name: applied.name, sourceName: applied.sourceName, color: applied.color, hue: applied.hue, hidden: applied.hidden }, { name: 'Holidays in Brazil', sourceName: 'Holidays in Brazil', color: 'blue', hue: null, hidden: false });
+  assert.deepEqual({ name: applied.name, sourceName: applied.sourceName, color: applied.color, hidden: applied.hidden }, { name: 'Holidays in Brazil', sourceName: 'Holidays in Brazil', color: 'blue', hidden: false });
 });
 test('rename, recolor and hide are saved per user and applied to the account', async () => {
   await ready();
-  assert.deepEqual(await prefs.savePreference('pref-owner', { calendarKey: holidays, name: '  Feriados   (vamo) ', hue: 210 }), { calendarKey: holidays, name: 'Feriados (vamo)', hue: 210, hidden: false });
+  assert.deepEqual(await prefs.savePreference('pref-owner', { calendarKey: holidays, name: '  Feriados   (vamo) ', color: '#1E4FD1' }), { calendarKey: holidays, name: 'Feriados (vamo)', color: '#1e4fd1', hidden: false });
   assert.equal((await prefs.savePreference('pref-owner', { calendarKey: holidays, hidden: true })).name, 'Feriados (vamo)', 'fields left out keep their saved value');
   const [applied] = prefs.applyPreferences([account], await prefs.listPreferences('pref-owner'));
-  assert.equal(applied.name, 'Feriados (vamo)'); assert.equal(applied.sourceName, 'Holidays in Brazil'); assert.equal(applied.color, 'hue-210'); assert.equal(applied.hue, 210); assert.equal(applied.hidden, true);
+  assert.equal(applied.name, 'Feriados (vamo)'); assert.equal(applied.sourceName, 'Holidays in Brazil'); assert.equal(applied.color, '#1e4fd1'); assert.equal(applied.hidden, true);
   assert.equal((await prefs.listPreferences('pref-other')).size, 0);
 });
 test('null restores the provider name and connection color', async () => {
   await ready();
-  await prefs.savePreference('pref-owner', { calendarKey: holidays, name: null, hue: null, hidden: false });
+  await prefs.savePreference('pref-owner', { calendarKey: holidays, name: null, color: null, hidden: false });
   const [applied] = prefs.applyPreferences([account], await prefs.listPreferences('pref-owner'));
   assert.equal(applied.name, 'Holidays in Brazil'); assert.equal(applied.color, 'blue'); assert.equal(applied.hidden, false);
 });
@@ -40,9 +40,18 @@ test('only the owner of the connection can save, and values are validated', asyn
   await ready();
   await assert.rejects(prefs.savePreference('pref-other', { calendarKey: holidays, hidden: true }), /não encontrada/);
   for (const calendarKey of ['', 'no-separator', `${connection}:`, ':x', 42]) await assert.rejects(prefs.savePreference('pref-owner', { calendarKey, hidden: true }), /Agenda inválida/);
-  await assert.rejects(prefs.savePreference('pref-owner', { calendarKey: holidays, hue: 15 }), /roda cromática/);
+  for (const color of ['azul', '#12345', 'rgb(0,0,0)', 42]) await assert.rejects(prefs.savePreference('pref-owner', { calendarKey: holidays, color }), /#rrggbb/);
   await assert.rejects(prefs.savePreference('pref-owner', { calendarKey: holidays, name: ' ' }), /nome/);
   await assert.rejects(prefs.savePreference('pref-owner', { calendarKey: holidays, hidden: 'yes' }), /Visibilidade/);
+});
+test('a preference saved as a legacy wheel hue reads back as the same color until a hex replaces it', async () => {
+  await ready();
+  const { oklchToHex } = await import('../lib/color.ts');
+  await query('INSERT INTO calendar_preferences (user_id,calendar_key,name,hue,hidden,updated_at) VALUES ($1,$2,NULL,210,0,0) ON CONFLICT(user_id,calendar_key) DO UPDATE SET hue=210, color=NULL', ['pref-owner', holidays]);
+  assert.equal((await prefs.listPreferences('pref-owner')).get(holidays)!.color, oklchToHex(0.55, 0.15, 210));
+  await prefs.savePreference('pref-owner', { calendarKey: holidays, color: '#f8a531' });
+  const [row] = await query<{ hue: number | null; color: string }>('SELECT hue, color FROM calendar_preferences WHERE calendar_key=$1', [holidays]);
+  assert.deepEqual({ hue: row.hue, color: row.color }, { hue: null, color: '#f8a531' });
 });
 test('disconnecting drops only that connection\'s preferences', async () => {
   await ready();
@@ -51,4 +60,10 @@ test('disconnecting drops only that connection\'s preferences', async () => {
   assert.equal((await prefs.listPreferences('pref-owner')).size, 1);
   await prefs.deleteConnectionPreferences('pref-owner', connection);
   assert.equal((await prefs.listPreferences('pref-owner')).size, 0);
+});
+test('schema alterations can run again on a database that already has them', async () => {
+  const { applySchema } = await import('../lib/server/schema.ts');
+  await applySchema(sql => query(sql)); await applySchema(sql => query(sql));
+  const columns = await query<{ name: string }>('PRAGMA table_info(calendar_preferences)');
+  assert.ok(columns.some(c => c.name === 'color'));
 });

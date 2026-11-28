@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { calendarToday, CUSTOM_COLORS, type Account, type CalendarEvent } from '../calendar.ts';
+import { calendarToday, type Account, type CalendarEvent } from '../calendar.ts';
+import { normalizeHex } from '../color.ts';
 import { parseReport, type ReportEvent } from '../report-parser.ts';
 import { AppError } from './config.ts';
 import { query, transaction } from './database.ts';
@@ -16,9 +17,11 @@ export function validateName(value: unknown) {
   if (!name || name.length > 60) throw new AppError('Dê à agenda um nome de até 60 caracteres.');
   return name;
 }
+// New and edited calendars store any #rrggbb; rows from before keep their legacy color name until recolored.
 export function validateColor(value: unknown) {
-  if (typeof value !== 'string' || !(CUSTOM_COLORS as readonly string[]).includes(value)) throw new AppError('Escolha uma das cores disponíveis.');
-  return value;
+  const color = typeof value === 'string' ? normalizeHex(value) : null;
+  if (!color) throw new AppError('Use uma cor no formato #rrggbb.');
+  return color;
 }
 export function parseImport(value: unknown) {
   if (typeof value !== 'string' || !value.trim()) throw new AppError('Cole o relatório ou envie um arquivo .md.');

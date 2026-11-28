@@ -140,8 +140,6 @@ html{font-size:16px}
 .add-options small{display:block;font-size:0.8125rem;color:var(--muted);margin-top:4px;line-height:1.5}
 .color-field{display:flex;align-items:center;gap:9px;font-size:0.875rem;font-weight:500;color:#877793;margin-bottom:17px}
 .color-field>span{margin-right:4px}
-.color-swatch{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--tone);color:#fff;box-shadow:0 0 0 2px var(--surface),0 0 0 3px transparent}
-.color-swatch.chosen{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--tone)}
 .modal textarea.report-input{min-height:170px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.8125rem;line-height:1.55}
 .file-picker{position:relative;display:flex!important;flex-direction:row!important;align-items:center;gap:8px;border:1px dashed var(--border);border-radius:7px;padding:11px 12px;font-size:0.8125rem!important;color:var(--secondary)!important;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .file-picker:hover{background:var(--hover)}
@@ -156,19 +154,7 @@ html{font-size:16px}
 .account-manage{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--muted);margin-bottom:6px;flex-shrink:0}
 .account-manage:hover,.account-manage:focus-visible{background:var(--hover);color:var(--ink)}
 .onboarding-card>.onboarding-actions{flex:0 0 auto;display:flex;gap:9px;flex-wrap:wrap}
-[data-theme="dark"] .color-swatch{color:var(--page)}
 
-/* Chromatic wheel tones for connected calendars: one hue per class, lightness and chroma per theme. */
-:root{--wheel-tone-l:55%;--wheel-tone-c:.15;--wheel-tint-l:95.5%;--wheel-tint-c:.03}
-:root[data-theme="dark"]{--wheel-tone-l:80%;--wheel-tone-c:.11;--wheel-tint-l:31%;--wheel-tint-c:.05}
-.hue-0{--h:0}.hue-30{--h:30}.hue-60{--h:60}.hue-90{--h:90}.hue-120{--h:120}.hue-150{--h:150}.hue-180{--h:180}.hue-210{--h:210}.hue-240{--h:240}.hue-270{--h:270}.hue-300{--h:300}.hue-330{--h:330}
-.hue-0,.hue-30,.hue-60,.hue-90,.hue-120,.hue-150,.hue-180,.hue-210,.hue-240,.hue-270,.hue-300,.hue-330{--tone:oklch(var(--wheel-tone-l) var(--wheel-tone-c) var(--h));--tint:oklch(var(--wheel-tint-l) var(--wheel-tint-c) var(--h));color:var(--tone)}
-/* The 12 hue swatches sit on a ring, ordered like the color wheel; the center resets to the account color. */
-.hue-wheel{position:relative;width:148px;height:148px;margin:4px auto 18px;border-radius:50%;background:conic-gradient(from 0deg,oklch(var(--wheel-tint-l) .06 0),oklch(var(--wheel-tint-l) .06 120),oklch(var(--wheel-tint-l) .06 240),oklch(var(--wheel-tint-l) .06 360))}
-.hue-wheel .color-swatch{position:absolute;top:50%;left:50%;margin:-12px 0 0 -12px;transform:rotate(var(--angle)) translateY(-58px) rotate(calc(-1 * var(--angle)))}
-.hue-wheel .hue-reset{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;gap:3px;width:68px;height:68px;border-radius:50%;background:var(--surface);color:var(--secondary);font-size:0.6875rem;font-weight:550;line-height:1.1;text-align:center;box-shadow:0 0 0 1px var(--border)}
-.hue-wheel .hue-reset .color-swatch{position:static;margin:0;transform:none;width:18px;height:18px}
-.hue-wheel .hue-reset[aria-checked="true"]{color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .modal-actions .hide-calendar{margin-right:auto;display:flex;align-items:center;gap:7px}
 .hidden-calendars{margin:4px 0 6px}
 .hidden-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:6px 2px;color:var(--muted);font-size:0.75rem;font-weight:550}
@@ -181,3 +167,23 @@ html{font-size:16px}
 .hidden-row strong{font-size:0.8125rem;font-weight:550}
 .hidden-row small{font-size:0.6875rem}
 .hidden-row .account-manage{margin-bottom:0}
+/* Any #rrggbb calendar color: elements get "tone tone-<hex>", and a generated rule sets --c. The tint mixes into the surface; the dark theme lifts only colors too dark to read. */
+.tone{--tone:var(--c);--tint:color-mix(in oklch,var(--c) 15%,var(--surface));color:var(--tone)}
+:root[data-theme="dark"] .tone{--tone:oklch(from var(--c) max(l,0.75) c h);--tint:color-mix(in oklch,var(--tone) 18%,var(--surface))}
+/* Continuous color wheel: the ring is a conic gradient masked to a band; the thumb rides the band at the picked hue. */
+.color-picker{display:grid;justify-items:center;gap:12px;margin:2px 0 18px}
+.color-wheel{position:relative;width:168px;height:168px}
+.color-ring{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 22px),#000 calc(100% - 21px));mask:radial-gradient(farthest-side,transparent calc(100% - 22px),#000 calc(100% - 21px));cursor:crosshair;touch-action:none}
+.color-ring:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.color-thumb{position:absolute;top:50%;left:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0005,0 2px 6px #0003;transform:rotate(var(--angle)) translateY(-73px) rotate(calc(-1 * var(--angle)));pointer-events:none}
+.color-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;display:grid;place-items:center;align-content:center;gap:4px;background:var(--surface);box-shadow:0 0 0 1px var(--border)}
+.color-reset{padding:8px;font-size:0.6875rem;font-weight:550;line-height:1.15;text-align:center;color:var(--secondary)}
+.color-reset[aria-pressed="true"]{color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.color-dot{display:inline-block;flex-shrink:0;width:16px;height:16px;border-radius:50%;background:var(--tone,var(--border))}
+.color-dot.big{width:58px;height:58px}
+.hex-field{display:flex;align-items:center;gap:10px;font-size:0.75rem;font-weight:650;letter-spacing:.04em;color:var(--secondary)}
+.hex-input{display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.hex-input:focus-within{border-color:var(--ink)}
+.hex-input:has(input[aria-invalid="true"]){border-color:#c27d86}
+.modal .hex-input input{width:84px;height:34px;padding:0;border:0;background:transparent;outline:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.875rem;color:var(--ink)}
+.hex-error{font-size:0.75rem;color:#c27d86}
