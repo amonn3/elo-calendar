@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eventPositions, overlaps, weekStart, addDays, dateKey, zonedClock, dateFromKey, calendarToday } from '../lib/calendar.ts';
+import { eventPositions, overlaps, weekStart, addDays, dateKey, zonedClock, dateFromKey, calendarToday, CHROMATIC_HUES, hueClass, isChromaticHue } from '../lib/calendar.ts';
 const event={id:'a',title:'A',date:'2026-11-07',start:'10:00',end:'11:00',accountId:'one',description:'',location:''};
 test('conflicts are detected across accounts, but adjacent events do not conflict',()=>{
  assert.equal(overlaps(event,{...event,id:'b',accountId:'two',start:'10:30',end:'11:15'}),true);
@@ -54,4 +54,11 @@ test('today is the calendar-zone date, even when the runtime zone is already on 
  // 22:30 on the 12th in Brazil is 01:30 on the 13th in UTC.
  assert.equal(dateKey(calendarToday(new Date('2026-11-13T01:30:00Z'))),'2026-11-12');
  assert.equal(dateKey(calendarToday(new Date('2026-11-13T03:00:00Z'))),'2026-11-13');
+});
+test('the chromatic wheel has 12 hues 30° apart and only accepts those hues',()=>{
+ assert.equal(CHROMATIC_HUES.length,12);
+ assert.ok(CHROMATIC_HUES.every((h,i)=>h===i*30));
+ assert.equal(hueClass(210),'hue-210');
+ assert.ok(isChromaticHue(0)&&isChromaticHue(330));
+ for(const bad of [15,360,-30,'30',null,undefined,NaN])assert.equal(isChromaticHue(bad),false);
 });

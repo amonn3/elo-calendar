@@ -6,6 +6,10 @@ export const minutes = (s: string) => Number(s.slice(0,2))*60 + Number(s.slice(3
 export const CALENDAR_TIME_ZONE = 'America/Fortaleza';
 // Custom calendars get tones that connected accounts (purple, blue, orange, green) never use.
 export const CUSTOM_COLORS = ['rose', 'teal', 'slate', 'olive'] as const;
+// A chromatic wheel of 12 hues, 30° apart, for recoloring connected calendars; each renders through a `hue-<deg>` tone class.
+export const CHROMATIC_HUES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as const;
+export const hueClass = (hue: number) => `hue-${hue}`;
+export const isChromaticHue = (value: unknown): value is number => typeof value === 'number' && (CHROMATIC_HUES as readonly number[]).includes(value);
 export function zonedClock(at: Date, timeZone = CALENDAR_TIME_ZONE) {
  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(at).map(v=>[v.type,v.value]));
  return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour)*60 + Number(p.minute) };
