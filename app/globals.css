@@ -157,3 +157,27 @@ html{font-size:16px}
 .account-manage:hover,.account-manage:focus-visible{background:var(--hover);color:var(--ink)}
 .onboarding-card>.onboarding-actions{flex:0 0 auto;display:flex;gap:9px;flex-wrap:wrap}
 [data-theme="dark"] .color-swatch{color:var(--page)}
+
+/* Chromatic wheel tones for connected calendars: one hue per class, lightness and chroma per theme. */
+:root{--wheel-tone-l:55%;--wheel-tone-c:.15;--wheel-tint-l:95.5%;--wheel-tint-c:.03}
+:root[data-theme="dark"]{--wheel-tone-l:80%;--wheel-tone-c:.11;--wheel-tint-l:31%;--wheel-tint-c:.05}
+.hue-0{--h:0}.hue-30{--h:30}.hue-60{--h:60}.hue-90{--h:90}.hue-120{--h:120}.hue-150{--h:150}.hue-180{--h:180}.hue-210{--h:210}.hue-240{--h:240}.hue-270{--h:270}.hue-300{--h:300}.hue-330{--h:330}
+.hue-0,.hue-30,.hue-60,.hue-90,.hue-120,.hue-150,.hue-180,.hue-210,.hue-240,.hue-270,.hue-300,.hue-330{--tone:oklch(var(--wheel-tone-l) var(--wheel-tone-c) var(--h));--tint:oklch(var(--wheel-tint-l) var(--wheel-tint-c) var(--h));color:var(--tone)}
+/* The 12 hue swatches sit on a ring, ordered like the color wheel; the center resets to the account color. */
+.hue-wheel{position:relative;width:148px;height:148px;margin:4px auto 18px;border-radius:50%;background:conic-gradient(from 0deg,oklch(var(--wheel-tint-l) .06 0),oklch(var(--wheel-tint-l) .06 120),oklch(var(--wheel-tint-l) .06 240),oklch(var(--wheel-tint-l) .06 360))}
+.hue-wheel .color-swatch{position:absolute;top:50%;left:50%;margin:-12px 0 0 -12px;transform:rotate(var(--angle)) translateY(-58px) rotate(calc(-1 * var(--angle)))}
+.hue-wheel .hue-reset{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;gap:3px;width:68px;height:68px;border-radius:50%;background:var(--surface);color:var(--secondary);font-size:0.6875rem;font-weight:550;line-height:1.1;text-align:center;box-shadow:0 0 0 1px var(--border)}
+.hue-wheel .hue-reset .color-swatch{position:static;margin:0;transform:none;width:18px;height:18px}
+.hue-wheel .hue-reset[aria-checked="true"]{color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.modal-actions .hide-calendar{margin-right:auto;display:flex;align-items:center;gap:7px}
+.hidden-calendars{margin:4px 0 6px}
+.hidden-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:6px 2px;color:var(--muted);font-size:0.75rem;font-weight:550}
+.hidden-toggle:hover,.hidden-toggle:focus-visible{color:var(--ink)}
+.hidden-toggle svg:last-child{margin-left:auto;transition:transform .15s}
+.hidden-toggle svg.open{transform:rotate(180deg)}
+.hidden-row{display:flex;align-items:center;gap:6px;padding:4px 2px 4px 21px;color:var(--muted)}
+.hidden-row>span{flex:1;min-width:0;display:grid}
+.hidden-row strong,.hidden-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hidden-row strong{font-size:0.8125rem;font-weight:550}
+.hidden-row small{font-size:0.6875rem}
+.hidden-row .account-manage{margin-bottom:0}
