@@ -181,3 +181,6 @@ html{font-size:16px}
 .hidden-row strong{font-size:0.8125rem;font-weight:550}
 .hidden-row small{font-size:0.6875rem}
 .hidden-row .account-manage{margin-bottom:0}
+/* Any #rrggbb calendar color: elements get "tone tone-<hex>", and a generated rule sets --c. The tint mixes into the surface; the dark theme lifts only colors too dark to read. */
+.tone{--tone:var(--c);--tint:color-mix(in oklch,var(--c) 15%,var(--surface));color:var(--tone)}
+:root[data-theme="dark"] .tone{--tone:oklch(from var(--c) max(l,0.75) c h);--tint:color-mix(in oklch,var(--tone) 18%,var(--surface))}
