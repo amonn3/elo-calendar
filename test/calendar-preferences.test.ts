@@ -52,3 +52,9 @@ test('disconnecting drops only that connection\'s preferences', async () => {
   await prefs.deleteConnectionPreferences('pref-owner', connection);
   assert.equal((await prefs.listPreferences('pref-owner')).size, 0);
 });
+test('schema alterations can run again on a database that already has them', async () => {
+  const { applySchema } = await import('../lib/server/schema.ts');
+  await applySchema(sql => query(sql)); await applySchema(sql => query(sql));
+  const columns = await query<{ name: string }>('PRAGMA table_info(calendar_preferences)');
+  assert.ok(columns.some(c => c.name === 'color'));
+});

@@ -16,3 +16,16 @@ export const schema = [
  // Per-user overrides for connected calendars, keyed by the account id (connection id + encoded provider calendar id). NULL keeps the provider's name or the connection color.
  `CREATE TABLE IF NOT EXISTS calendar_preferences (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, calendar_key TEXT NOT NULL, name TEXT, hue INTEGER, hidden INTEGER NOT NULL DEFAULT 0, updated_at BIGINT NOT NULL, PRIMARY KEY (user_id, calendar_key))`,
 ];
+// Columns added after a table first shipped. Neither SQLite nor every PostgreSQL path offers one portable ADD COLUMN IF NOT EXISTS, so a column that already exists is skipped by its error.
+export const alterations = [
+ // Calendar colors moved from a fixed set of wheel hues to any #rrggbb; `hue` stays readable for preferences saved before.
+ `ALTER TABLE calendar_preferences ADD COLUMN color TEXT`,
+];
+type Run = (sql: string) => Promise<unknown>;
+export async function applySchema(run: Run) {
+  for (const statement of schema) await run(statement);
+  for (const statement of alterations) {
+    try { await run(statement); }
+    catch (error) { if (!/duplicate column|already exists/i.test(error instanceof Error ? error.message : String(error))) throw error; }
+  }
+}

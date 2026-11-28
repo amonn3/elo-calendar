@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { Pool } from 'pg';
 import { AppError } from './config.ts';
-import { schema } from './schema.ts';
+import { applySchema } from './schema.ts';
 type Row = Record<string, unknown>;
 type Query = <T extends Row = Row>(sql: string, params?: unknown[]) => Promise<T[]>;
 type Store = { query: Query; transaction<T>(work: (query: Query) => Promise<T>): Promise<T> };
@@ -46,7 +46,7 @@ async function open(): Promise<Store> {
     });
     queue = next.catch(() => {}); return next;
   } };
-  for (const statement of schema) await store.query(statement);
+  await applySchema(sql => store.query(sql));
   return store;
 }
 export function database() {
