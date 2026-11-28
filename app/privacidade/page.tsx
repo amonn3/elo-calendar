@@ -57,7 +57,8 @@ export default function PrivacyPage() {
           Os eventos são consultados nos provedores no momento em que você abre ou atualiza o calendário. Eles{' '}
           <strong>não são armazenados</strong> no servidor do elo. O elo guarda apenas o necessário para manter a
           conexão: nome, e-mail e identificador da conta, a cor escolhida e os tokens de acesso, criptografados com
-          AES-256-GCM. Os tokens nunca são enviados ao navegador.
+          AES-256-GCM. Os tokens nunca são enviados ao navegador. Se você renomear, recolorir ou ocultar uma agenda,
+          o elo guarda também o identificador dela e essas escolhas, que valem só no elo.
         </p>
         <p>
           No navegador, o elo usa o armazenamento local apenas para preferências de exibição, como o tema e quais
