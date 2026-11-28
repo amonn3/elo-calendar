@@ -1,8 +1,8 @@
 import type { Account } from '../calendar.ts';
-import { normalizeHex, oklchToHex } from '../color.ts';
+import { oklchToHex } from '../color.ts';
 import { AppError } from './config.ts';
 import { ownedConnection } from './connections.ts';
-import { validateName } from './custom-calendars.ts';
+import { validateColor, validateName } from './custom-calendars.ts';
 import { query } from './database.ts';
 // Overrides live in elo only: renaming or recoloring here never touches the calendar at Google or Microsoft.
 export type Preference = { calendar_key: string; name: string | null; color: string | null; hidden: number };
@@ -23,16 +23,11 @@ async function assertOwnedKey(userId: string, value: unknown) {
   await ownedConnection(userId, key.slice(0, split));
   return key;
 }
-export function validateHexColor(value: unknown) {
-  const color = typeof value === 'string' ? normalizeHex(value) : null;
-  if (!color) throw new AppError('Use uma cor no formato #rrggbb.');
-  return color;
-}
 export async function savePreference(userId: string, data: Record<string, unknown>): Promise<PreferenceUpdate> {
   const key = await assertOwnedKey(userId, data.calendarKey);
   const current = (await listPreferences(userId)).get(key);
   const name = data.name === undefined ? current?.name ?? null : data.name === null ? null : validateName(data.name);
-  const color = data.color === undefined ? current?.color ?? null : data.color === null ? null : validateHexColor(data.color);
+  const color = data.color === undefined ? current?.color ?? null : data.color === null ? null : validateColor(data.color);
   if (data.hidden !== undefined && typeof data.hidden !== 'boolean') throw new AppError('Visibilidade inválida.');
   const hidden = data.hidden === undefined ? Boolean(current?.hidden) : data.hidden as boolean;
   // Writing a color retires the legacy hue for this row.
