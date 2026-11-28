@@ -169,3 +169,4 @@ html{font-size:16px}
 .hue-wheel .hue-reset{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;gap:3px;width:68px;height:68px;border-radius:50%;background:var(--surface);color:var(--secondary);font-size:0.6875rem;font-weight:550;line-height:1.1;text-align:center;box-shadow:0 0 0 1px var(--border)}
 .hue-wheel .hue-reset .color-swatch{position:static;margin:0;transform:none;width:18px;height:18px}
 .hue-wheel .hue-reset[aria-checked="true"]{color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.modal-actions .hide-calendar{margin-right:auto;display:flex;align-items:center;gap:7px}
