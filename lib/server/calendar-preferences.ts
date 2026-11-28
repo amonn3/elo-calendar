@@ -37,3 +37,7 @@ export function applyPreferences(accounts: Account[], preferences: Map<string, P
     return { ...account, sourceName: account.name, name: p.name || account.name, color: p.hue === null ? account.color : hueClass(p.hue), hue: p.hue, hidden: Boolean(p.hidden) };
   });
 }
+export async function deleteConnectionPreferences(userId: string, connectionId: string) {
+  // LIKE treats "_" and "%" as wildcards; connection ids are UUIDs, so a plain prefix match is exact.
+  await query('DELETE FROM calendar_preferences WHERE user_id=$1 AND calendar_key LIKE $2', [userId, `${connectionId}:%`]);
+}

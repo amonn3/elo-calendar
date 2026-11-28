@@ -44,3 +44,11 @@ test('only the owner of the connection can save, and values are validated', asyn
   await assert.rejects(prefs.savePreference('pref-owner', { calendarKey: holidays, name: ' ' }), /nome/);
   await assert.rejects(prefs.savePreference('pref-owner', { calendarKey: holidays, hidden: 'yes' }), /Visibilidade/);
 });
+test('disconnecting drops only that connection\'s preferences', async () => {
+  await ready();
+  await prefs.savePreference('pref-owner', { calendarKey: holidays, hidden: true });
+  await prefs.deleteConnectionPreferences('pref-owner', '22222222-2222-4222-8222-222222222222');
+  assert.equal((await prefs.listPreferences('pref-owner')).size, 1);
+  await prefs.deleteConnectionPreferences('pref-owner', connection);
+  assert.equal((await prefs.listPreferences('pref-owner')).size, 0);
+});
