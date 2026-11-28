@@ -34,3 +34,7 @@ export function hexToOklch(hex: string) {
 export const wheelHex = (hue: number) => oklchToHex(WHEEL_LIGHTNESS, WHEEL_CHROMA, ((Math.round(hue) % 360) + 360) % 360);
 // Where a hex sits on the wheel, or null for grays.
 export function wheelHue(hex: string) { const { c, h } = hexToOklch(hex); return c < GRAY_CHROMA ? null : Math.round(h) % 360; }
+// Legacy colors are CSS class names (purple, rose, …); hex colors render through the .tone class plus a generated per-color rule.
+export const toneClass = (color: string | null | undefined) => !color ? '' : isHexColor(color) ? `tone tone-${color.slice(1)}` : color;
+// Only validated #rrggbb values reach the stylesheet, so the generated CSS cannot carry anything else.
+export const toneRules = (colors: (string | null | undefined)[]) => [...new Set(colors.filter(isHexColor))].map(c => `.tone-${c.slice(1)}{--c:${c}}`).join('');

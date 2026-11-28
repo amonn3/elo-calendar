@@ -20,3 +20,8 @@ test('every hue on the wheel is a valid in-gamut color that maps back to the sam
 test('grays have no position on the wheel', () => {
   for (const gray of ['#000000', '#808080', '#ffffff', '#4d4d4d']) assert.equal(wheelHue(gray), null, gray);
 });
+test('hex colors render through tone classes and legacy names pass through', async () => {
+  const { toneClass, toneRules } = await import('../lib/color.ts');
+  assert.equal(toneClass('#1e4fd1'), 'tone tone-1e4fd1'); assert.equal(toneClass('purple'), 'purple'); assert.equal(toneClass(undefined), ''); assert.equal(toneClass(null), '');
+  assert.equal(toneRules(['#1e4fd1', 'rose', '#1e4fd1', undefined, '#f8a531', '#zzz}body{x:1']), '.tone-1e4fd1{--c:#1e4fd1}.tone-f8a531{--c:#f8a531}');
+});
