@@ -22,7 +22,7 @@ It focuses on a clear view of your time, with **day, week, month, and agenda** v
 ## Features
 
 - **Multiple calendar accounts.** Connect Google and Microsoft accounts individually through OAuth and choose which calendars stay visible.
-- **Per-calendar preferences.** Rename a connected calendar, pick its color from a 12-hue chromatic wheel, or hide calendars you don't need, such as duplicate holiday calendars. These choices are saved to your elo account, apply only in elo, and hidden calendars can be restored from the bottom of the sidebar.
+- **Per-calendar preferences.** Rename a connected calendar, pick its color anywhere on a continuous color wheel or type it as a hex code (imported calendars use the same picker), or hide calendars you don't need, such as duplicate holiday calendars. These choices are saved to your elo account, apply only in elo, and hidden calendars can be restored from the bottom of the sidebar.
 - **One view of your schedule.** Browse day, week, month, and agenda views, search events, and follow the selected day's timeline.
 - **Readable event cards.** Hover over a calendar event or focus it with the keyboard to expand its full title, without moving neighboring events.
 - **Conflict detection.** Spot overlapping meetings across accounts and see warnings before saving a new commitment. All-day entries, including holidays, remain visible without triggering conflicts or adding to occupied hours.
