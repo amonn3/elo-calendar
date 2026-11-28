@@ -13,4 +13,6 @@ export const schema = [
  // Imported and edited events keep calendar-zone wall-clock values (YYYY-MM-DD, HH:MM), the same shape the grid renders.
  `CREATE TABLE IF NOT EXISTS custom_events (id TEXT PRIMARY KEY, calendar_id TEXT NOT NULL REFERENCES custom_calendars(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, event_date TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL, location TEXT NOT NULL, description TEXT NOT NULL, created_at BIGINT NOT NULL)`,
  `CREATE INDEX IF NOT EXISTS custom_events_calendar_date_idx ON custom_events(calendar_id, event_date)`,
+ // Per-user overrides for connected calendars, keyed by the account id (connection id + encoded provider calendar id). NULL keeps the provider's name or the connection color.
+ `CREATE TABLE IF NOT EXISTS calendar_preferences (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, calendar_key TEXT NOT NULL, name TEXT, hue INTEGER, hidden INTEGER NOT NULL DEFAULT 0, updated_at BIGINT NOT NULL, PRIMARY KEY (user_id, calendar_key))`,
 ];
