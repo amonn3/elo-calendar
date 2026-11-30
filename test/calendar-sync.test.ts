@@ -11,6 +11,10 @@ test('multi-day events split into daily segments and cannot be accidentally trun
  const result=normalizeEvent({id:'long',title:'Travel',start:'2026-11-07T23:00:00-03:00',end:'2026-11-08T01:00:00-03:00',editable:true},account,'2026-11-01','2026-12-01');
  assert.equal(result.length,2);assert.equal(result[0].end,'24:00');assert.equal(result[1].start,'00:00');assert.ok(result.every(e=>!e.editable));
 });
+test('timed events lasting 24h or more are shown like holidays in the all-day row',()=>{
+ const result=normalizeEvent({id:'trip',title:'Trip',start:'2026-12-03T05:00:00-03:00',end:'2026-12-07T00:00:00-03:00',editable:true},account,'2026-11-01','2026-12-31');
+ assert.deepEqual(result.map(e=>e.date),['2026-12-03','2026-12-04','2026-12-05','2026-12-06']);assert.ok(result.every(e=>e.allDay&&!e.editable));assert.equal(result[0].start,'05:00');
+});
 test('all-day end dates are exclusive and read-only provider calendars stay read-only',()=>{
  const result=normalizeEvent({id:'holiday',title:'Holiday',start:'2026-11-07',end:'2026-11-09',allDay:true,editable:true},account,'2026-11-01','2026-12-01');
  assert.deepEqual(result.map(e=>e.date),['2026-11-07','2026-11-08']);assert.ok(result.every(e=>e.allDay&&!e.editable));
