@@ -33,7 +33,8 @@ const localParts=(iso:string)=>{
 };
 export function normalizeEvent(raw:ProviderEvent,account:Account,from:string,to:string):CalendarEvent[]{
  if(!raw.id)return [];
- const allDay=Boolean(raw.allDay);const start=allDay?{date:raw.start.slice(0,10),time:'00:00'}:localParts(raw.start);const end=allDay?{date:raw.end.slice(0,10),time:'00:00'}:localParts(raw.end);
+ // Timed events lasting a full day or more read like holidays: they go to the all-day row instead of filling the time grid with 24h blocks.
+ const allDay=Boolean(raw.allDay)||new Date(raw.end).getTime()-new Date(raw.start).getTime()>=86_400_000;const start=raw.allDay?{date:raw.start.slice(0,10),time:'00:00'}:localParts(raw.start);const end=raw.allDay?{date:raw.end.slice(0,10),time:'00:00'}:localParts(raw.end);
  if(!start||!end)return [];
  const result:CalendarEvent[]=[];let day=start.date;let count=0;
  while(day<=end.date&&day<to&&count++<370){
