@@ -71,10 +71,10 @@ export async function listEvents(connection:Connection,account:Account,token:str
  return result;
 }
 // Hidden calendars are still listed (so they can be restored) but their events are never fetched.
-export async function syncConnection(connection:Connection,from:string,to:string,hidden:ReadonlySet<string>=new Set()){
+export async function syncConnection(connection:Connection,from:string,to:string,hidden:ReadonlySet<string>=new Set(),translate:(message:string)=>string=message=>message){
  const token=await accessToken(connection);const accounts=await listCalendars(connection,token);
  const events:CalendarEvent[]=[];const errors:string[]=[];
  // Bound provider traffic: one calendar at a time per connection.
- for(const account of accounts){if(hidden.has(account.id))continue;try{events.push(...await listEvents(connection,account,token,from,to));}catch(error){errors.push(`${account.name}: ${error instanceof AppError?error.message:'Não foi possível carregar esta agenda.'}`);}}
+ for(const account of accounts){if(hidden.has(account.id))continue;try{events.push(...await listEvents(connection,account,token,from,to));}catch(error){errors.push(`${account.name}: ${translate(error instanceof AppError?error.message:'Não foi possível carregar esta agenda.')}`);}}
  return {accounts,events,errors};
 }

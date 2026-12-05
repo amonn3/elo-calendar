@@ -38,5 +38,5 @@ export async function eventAction(request:Request){
   const payload=connection.provider==='google'?{summary:e.title,description:e.description,location:e.location,start:{dateTime:`${start}-03:00`,timeZone:CALENDAR_TIME_ZONE},end:{dateTime:`${end}-03:00`,timeZone:CALENDAR_TIME_ZONE}}:{subject:e.title,body:{contentType:'text',content:e.description},location:{displayName:e.location},start:{dateTime:new Date(`${start}-03:00`).toISOString().slice(0,19),timeZone:'UTC'},end:{dateTime:new Date(`${end}-03:00`).toISOString().slice(0,19),timeZone:'UTC'}};
   await providerFetch(connection.provider,token,url,{method:request.method==='POST'?'POST':'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   return json({ok:true},request.method==='POST'?201:200);
- }catch(error){return failure(error);}
+ }catch(error){return failure(error, request);}
 }

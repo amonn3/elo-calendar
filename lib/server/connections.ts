@@ -37,7 +37,7 @@ export async function startConnection(request: Request, provider: string) {
     if (config.provider === 'google') params.access_type = 'offline';
     url.search = new URLSearchParams(params).toString();
     const response = json({ url: url.toString() }); response.headers.set('Set-Cookie', flowCookie(provider, browser)); return response;
-  } catch (error) { return failure(error); }
+  } catch (error) { return failure(error, request); }
 }
 export async function finishConnection(request: Request, provider: string) {
   let destination = '/?connection_error=authorization';
