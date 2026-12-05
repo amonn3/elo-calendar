@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 // Only the Chrome DevTools Protocol fields this test reads.
 type CdpResult={targetId?:string;sessionId?:string;data?:string;exceptionDetails?:{text:string};result?:{value:unknown}};
-test('real browser: login gate, signup, empty calendar, theme persistence, logout, and mobile layout', {timeout:90_000}, async()=>{
+test('real browser: login gate, signup, empty calendar, theme persistence, logout, language switch, and mobile layout', {timeout:90_000}, async()=>{
  const base='http://127.0.0.1:5173';const first=await fetch(base,{redirect:'manual'});assert.equal(first.status,307);assert.equal(new URL(first.headers.get('location')!,base).pathname,'/login');
  assert.equal((await fetch(`${base}/api/calendar?from=2026-11-01&to=2026-12-01`)).status,401);
  const cache=join(homedir(),'.cache/ms-playwright');const versions=existsSync(cache)?readdirSync(cache).filter(n=>/^chromium-\d+$/.test(n)).sort().reverse():[];
@@ -43,6 +43,14 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   await evaluate("document.querySelector('[aria-label=\"Seu perfil\"]').click()");await waitFor("document.querySelector('.profile-email')");
   await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent.includes('Sair da minha conta')).click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
   const protectedResponse=await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)");assert.equal(protectedResponse,401);
+  // Language: the select saves a cookie like the theme, survives a reload, and API errors follow it.
+  await evaluate("const s=document.querySelector('.language-select select');s.value='en';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Sign in') && document.documentElement.lang==='en-US'");
+  await send('Page.reload');await waitFor("document.querySelector('.language-select select')?.value==='en' && document.documentElement.lang==='en-US' && document.title.startsWith('elo — Your time')");
+  assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Sign in to your account to continue.');
+  await screenshot('login-english');
+  await evaluate("const s=document.querySelector('.language-select select');s.value='es';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Crear cuenta') && document.documentElement.lang==='es-ES'");
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await screenshot('login-mobile-dark');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true);
  }finally{

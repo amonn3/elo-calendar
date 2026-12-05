@@ -59,5 +59,5 @@ export async function authAction(request: Request, action: string) {
     await query('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES ($1,$2,$3)', [digest(token), user.id, Date.now() + SESSION_AGE]);
     await query('DELETE FROM sessions WHERE expires_at <= $1', [Date.now()]);
     const response = json({ user }, action === 'register' ? 201 : 200); response.headers.set('Set-Cookie', sessionCookie(token)); return response;
-  } catch (error) { return failure(error); }
+  } catch (error) { return failure(error, request); }
 }

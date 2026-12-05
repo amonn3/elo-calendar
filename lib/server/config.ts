@@ -1,3 +1,5 @@
+import { requestLocale } from '../i18n.ts';
+import { translateServerMessage } from '../messages/server.ts';
 export class AppError extends Error {
   status: number;
   constructor(message: string, status = 400) { super(message); this.status = status; }
@@ -16,11 +18,13 @@ export function assertSameOrigin(request: Request) {
 export function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
-export function failure(error: unknown) {
-  if (error instanceof AppError) return json({ error: error.message }, error.status);
+// The request picks the language of the error message: the saved elo-locale cookie, then Accept-Language.
+export function failure(error: unknown, request?: Request) {
+  const locale = request ? requestLocale(request) : 'pt';
+  if (error instanceof AppError) return json({ error: translateServerMessage(error.message, locale) }, error.status);
   // Do not log database URLs, OAuth responses, passwords, or provider tokens.
   console.error('elo_request_failed', error instanceof Error ? error.name : 'UnknownError');
-  return json({ error: 'Não foi possível concluir. Tente novamente em instantes.' }, 500);
+  return json({ error: translateServerMessage('Não foi possível concluir. Tente novamente em instantes.', locale) }, 500);
 }
 export async function body(request: Request, limit = 16_384): Promise<Record<string, unknown>> {
   if (!request.headers.get('content-type')?.includes('application/json')) throw new AppError('Envie os dados como JSON.', 415);

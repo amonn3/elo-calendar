@@ -17,7 +17,7 @@
 
 elo is a unified calendar for your Google and Microsoft accounts. Bring personal and work schedules into one place, see where meetings overlap, and manage events in their original calendars.
 
-It focuses on a clear view of your time, with **day, week, month, and agenda** views, a daily summary, and account colors that help you recognize each schedule. The interface is currently in **Portuguese**, with light and dark themes and a responsive layout.
+It focuses on a clear view of your time, with **day, week, month, and agenda** views, a daily summary, and account colors that help you recognize each schedule. The interface is available in **Portuguese, English, and Spanish**, with light and dark themes and a responsive layout.
 
 ## Features
 
@@ -31,6 +31,7 @@ It focuses on a clear view of your time, with **day, week, month, and agenda** v
 - **Explicit refresh.** Reload calendars with the refresh button; navigation and saved changes also fetch updated events.
 - **Personal accounts and sessions.** Register with email and password, sign in, and revoke your session by signing out.
 - **Light and dark themes.** Your theme preference is saved in your browser when storage is available.
+- **Portuguese, English, and Spanish.** A language selector sits next to the theme switch on the login and calendar screens. The choice is saved in a cookie, like the theme; without one, elo follows the browser language and falls back to Portuguese. Server error messages and the privacy policy follow the same choice. Meeting reports are still read in their Portuguese format (`Relatório`, `Seg 13/11`, `09h30–10h`).
 
 ## Try it now
 
@@ -99,7 +100,7 @@ With a local server running and Chrome installed, you can also run:
 npm test -- --browser
 ```
 
-The optional browser test creates a temporary QA user, checks registration, login, the empty calendar, theme persistence, logout, and mobile layout, then removes that user. Screenshots are saved in `outputs/`, outside Git. Set `ELO_CHROME_PATH` to use a different Chrome executable.
+The optional browser test creates a temporary QA user, checks registration, login, the empty calendar, theme persistence, logout, switching and persisting the language, and mobile layout, then removes that user. Screenshots are saved in `outputs/`, outside Git. Set `ELO_CHROME_PATH` to use a different Chrome executable.
 
 ## Deploy to Vercel
 
@@ -119,7 +120,6 @@ The [CI template](docs/workflows/ci.yml) is a reference file, not an active work
 
 ## Known limitations
 
-- **Portuguese interface.** English interface translations are not available in this version.
 - **Fixed display time zone.** Times are shown in Fortaleza time (GMT−3).
 - **All-day and multi-day editing.** These events are displayed, but must be changed in the source provider. All-day entries are excluded from meeting conflicts and occupied hours.
 - **Read-only calendars.** Calendars without write permission can be viewed but cannot be edited through elo.
