@@ -4,5 +4,5 @@ import { assertSameOrigin, body, failure, json } from '../../../lib/server/confi
 export const runtime = 'nodejs';
 export async function PUT(request: Request) {
   try { assertSameOrigin(request); const { user } = await requireSession(request); return json(await savePreference(user.id, await body(request))); }
-  catch (error) { return failure(error); }
+  catch (error) { return failure(error, request); }
 }

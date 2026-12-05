@@ -8,5 +8,6 @@ await import('../test/custom-calendars.test.ts');
 await import('../test/oauth.test.ts');
 await import('../test/report-parser.test.ts');
 await import('../test/theme.test.ts');
+await import('../test/i18n.test.ts');
 if(process.argv.includes('--browser'))await import('../test/e2e.browser.ts');
 export {};

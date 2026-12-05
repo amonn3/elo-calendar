@@ -2,11 +2,13 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useState } from 'react';
 import { Check } from 'lucide-react';
 import { normalizeHex, toneClass, wheelHex, wheelHue } from '../lib/color';
+import { useI18n } from './i18n';
 // 36 stops (every 10°) are enough for the ring to look continuous; the picked color is always computed exactly with wheelHex.
 const RING = `conic-gradient(${Array.from({ length: 37 }, (_, i) => `${wheelHex(i * 10)} ${i * 10}deg`).join(',')})`;
 type Props = { value: string | null; onChange: (color: string | null) => void; reset?: { color: string; label: string }; label?: string };
 // Hue is the angle from 12 o'clock, clockwise. Any hue on the ring can be picked by pointer or keyboard, or any color typed as hex.
-export function ColorWheel({ value, onChange, reset, label = 'Cor da agenda' }: Props) {
+export function ColorWheel({ value, onChange, reset, label: labelProp }: Props) {
+  const { t: { colorWheel: t } } = useI18n(); const label = labelProp ?? t.defaultLabel;
   const [draft, setDraft] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const hue = value ? wheelHue(value) : null;
@@ -31,7 +33,7 @@ export function ColorWheel({ value, onChange, reset, label = 'Cor da agenda' }: 
   const invalid = draft !== null && draft.trim() !== '' && !normalizeHex(draft);
   return <div className="color-picker">
     <div className="color-wheel">
-      <div className={`color-ring ${dragging ? 'dragging' : ''}`} style={{ background: RING }} role="slider" tabIndex={0} aria-label={`${label}: matiz no círculo cromático`} aria-valuemin={0} aria-valuemax={359} aria-valuenow={hue ?? undefined} aria-valuetext={value ? `${hue === null ? 'cinza' : `${hue}°`} · ${value}` : reset?.label}
+      <div className={`color-ring ${dragging ? 'dragging' : ''}`} style={{ background: RING }} role="slider" tabIndex={0} aria-label={t.hueLabel(label)} aria-valuemin={0} aria-valuemax={359} aria-valuenow={hue ?? undefined} aria-valuetext={value ? `${hue === null ? t.gray : `${hue}°`} · ${value}` : reset?.label}
         onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); pick(e); }} onPointerMove={e => { if (dragging) pick(e); }} onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)} onKeyDown={step}/>
       {hue !== null && <span className="color-thumb" style={{ '--angle': `${hue}deg`, background: value! } as CSSProperties} aria-hidden="true"/>}
       {reset
@@ -39,6 +41,6 @@ export function ColorWheel({ value, onChange, reset, label = 'Cor da agenda' }: 
         : <span className="color-center" aria-hidden="true"><span className="color-dot big" style={{ background: value || undefined }}/></span>}
     </div>
     <label className="hex-field"><span>HEX</span><span className="hex-input"><span className={`color-dot ${!value && reset ? toneClass(reset.color) : ''}`} style={{ background: value || undefined }}/><input value={shown} placeholder={reset && value === null ? reset.label : '#1e4fd1'} onChange={e => type(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} maxLength={7} spellCheck={false} autoComplete="off" aria-invalid={invalid} aria-label={`${label} em hexadecimal`}/></span></label>
-    {invalid && <small className="hex-error" role="alert">Use o formato #rrggbb, por exemplo #1e4fd1.</small>}
+    {invalid && <small className="hex-error" role="alert">{t.hexHint}</small>}
   </div>;
 }

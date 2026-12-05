@@ -187,3 +187,10 @@ html{font-size:16px}
 .hex-input:has(input[aria-invalid="true"]){border-color:#c27d86}
 .modal .hex-input input{width:84px;height:34px;padding:0;border:0;background:transparent;outline:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.875rem;color:var(--ink)}
 .hex-error{font-size:0.75rem;color:#c27d86}
+.language-select{position:relative;display:flex;align-items:center;gap:6px;height:29px;padding:0 10px;flex-shrink:0;border:1px solid var(--border);border-radius:20px;background:var(--hover);color:#9381ae;font-size:0.8125rem}
+.language-select select{appearance:none;border:0;background:none;color:var(--ink);font-size:inherit;font-weight:500;cursor:pointer;padding:0;outline-offset:6px}
+.language-select option{color:var(--ink);background:var(--surface)}
+.language-select:focus-within{outline:2px solid #9879e2;outline-offset:2px}
+.language-select select:focus-visible{outline:0}
+.login-theme{display:flex;align-items:center;gap:10px}
+@media(max-width:760px){.language-select{height:27px;padding:0 8px}.language-select svg{display:none}}
