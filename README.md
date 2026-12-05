@@ -127,7 +127,6 @@ The [CI template](docs/workflows/ci.yml) is a reference file, not an active work
 - **Refresh-based updates.** Calendar updates happen on navigation, saved changes, or manual refresh. There is no real-time webhook synchronization.
 - **No email verification or password recovery.** These email flows are not implemented yet.
 - **Provider validation.** Automated provider tests use simulated responses. Real-account OAuth consent and synchronization need validation after external credentials are configured.
-- **Existing lint failures.** The repository currently has lint errors involving React effects and browser-test types; the lint command is not a passing validation gate yet.
 
 ## Documentation
 
@@ -145,7 +144,7 @@ The setup guide is currently in Portuguese.
 
 [Issues](https://github.com/amonn3/elo-calendar/issues) and pull requests are welcome. For calendar problems, include the view, provider, event duration, and steps to reproduce. Remove private event titles, email addresses, and access credentials from examples and screenshots.
 
-Before submitting a change, run `npm test`, `npm run typecheck`, and `npm run build`. Check `npm run lint` and distinguish existing findings from new ones. Calendar behavior changes should include a regression case that reproduces the issue. Keep unrelated changes in separate, focused commits.
+Before submitting a change, run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`; lint must finish with no errors or warnings. Calendar behavior changes should include a regression case that reproduces the issue. Keep unrelated changes in separate, focused commits.
 
 ## Author and license
 

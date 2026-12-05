@@ -6,6 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+// Only the Chrome DevTools Protocol fields this test reads.
+type CdpResult={targetId?:string;sessionId?:string;data?:string;exceptionDetails?:{text:string};result?:{value:unknown}};
 test('real browser: login gate, signup, empty calendar, theme persistence, logout, and mobile layout', {timeout:90_000}, async()=>{
  const base='http://127.0.0.1:5173';const first=await fetch(base,{redirect:'manual'});assert.equal(first.status,307);assert.equal(new URL(first.headers.get('location')!,base).pathname,'/login');
  assert.equal((await fetch(`${base}/api/calendar?from=2026-11-01&to=2026-12-01`)).status,401);
@@ -13,19 +15,21 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
  const executable=process.env.ELO_CHROME_PATH||versions.map(v=>join(cache,v,'chrome-linux64/chrome')).find(existsSync);
  assert.ok(executable,'Provide ELO_CHROME_PATH to an installed Chrome executable.');
  const profile=mkdtempSync(join(tmpdir(),'elo-browser-'));const child=spawn(executable,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--no-first-run','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']});
- let ws:WebSocket|undefined;let sessionId='';let sequence=0;let testEmail='';const pending=new Map<number,{resolve:(value:any)=>void;reject:(error:Error)=>void}>();
+ let ws:WebSocket|undefined;let sessionId='';let sequence=0;let testEmail='';const pending=new Map<number,{resolve:(value:CdpResult)=>void;reject:(error:Error)=>void}>();
  try{
   const endpoint=await new Promise<string>((resolve,reject)=>{let output='';const timer=setTimeout(()=>reject(new Error('Chrome startup timed out.')),15000);child.stderr.on('data',chunk=>{output+=chunk.toString();const match=output.match(/DevTools listening on (ws:\/\/\S+)/);if(match){clearTimeout(timer);resolve(match[1]);}});child.once('error',reject);child.once('exit',code=>reject(new Error(`Chrome exited: ${code}`)));});
   ws=new WebSocket(endpoint);await new Promise<void>((resolve,reject)=>{ws!.addEventListener('open',()=>resolve(),{once:true});ws!.addEventListener('error',()=>reject(new Error('CDP connection failed.')),{once:true});});
-  ws.addEventListener('message',event=>{const message=JSON.parse(String(event.data));if(message.id){const call=pending.get(message.id);if(call){pending.delete(message.id);message.error?call.reject(new Error(message.error.message)):call.resolve(message.result);}}});
-  const send=(method:string,params:Record<string,unknown>={},page=true):Promise<any>=>new Promise((resolve,reject)=>{const id=++sequence;pending.set(id,{resolve,reject});ws!.send(JSON.stringify({id,method,params,...(page&&sessionId?{sessionId}:{})}));});
-  const target=await send('Target.createTarget',{url:'about:blank'},false);sessionId=(await send('Target.attachToTarget',{targetId:target.targetId,flatten:true},false)).sessionId;
+  ws.addEventListener('message',event=>{const message=JSON.parse(String(event.data));if(message.id){const call=pending.get(message.id);if(call){pending.delete(message.id);if(message.error)call.reject(new Error(message.error.message));else call.resolve(message.result);}}});
+  const send=(method:string,params:Record<string,unknown>={},page=true):Promise<CdpResult>=>new Promise((resolve,reject)=>{const id=++sequence;pending.set(id,{resolve,reject});ws!.send(JSON.stringify({id,method,params,...(page&&sessionId?{sessionId}:{})}));});
+  const target=await send('Target.createTarget',{url:'about:blank'},false);sessionId=(await send('Target.attachToTarget',{targetId:target.targetId,flatten:true},false)).sessionId??'';
   await send('Page.enable');await send('Runtime.enable');
-  const evaluate=async(expression:string)=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
+  const evaluate=async(expression:string)=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result?.value;};
   const waitFor=async(expression:string)=>{const deadline=Date.now()+25000;while(Date.now()<deadline){if(await evaluate(`Boolean(${expression})`))return;await new Promise(r=>setTimeout(r,100));}throw new Error(`Browser condition timed out: ${expression}`);};
   mkdirSync('outputs',{recursive:true});
-  const screenshot=async(name:string)=>{const r=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`outputs/${name}.png`,Buffer.from(r.data,'base64'));};
+  const screenshot=async(name:string)=>{const r=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`outputs/${name}.png`,Buffer.from(r.data??'','base64'));};
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  // Without a saved cookie the page follows the system theme; pin it to light so the toggle below always turns dark.
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
   await send('Page.navigate',{url:`${base}/login`});await waitFor("document.querySelector('#email') && document.querySelector('.login-tabs')");
   await screenshot('login-light');
   await evaluate("[...document.querySelectorAll('.login-tabs button')].find(b=>b.textContent==='Criar conta').click()");await waitFor("document.querySelector('#name')");

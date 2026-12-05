@@ -4,8 +4,9 @@ import { getSession } from '../lib/server/auth';
 import CalendarApp from '../components/calendar-app';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-export default async function Home(){
+export default async function Home({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const session=await getSession((await headers()).get('cookie'));
  if(!session)redirect('/login');
- return <CalendarApp user={session.user}/>;
+ const params=await searchParams;
+ return <CalendarApp user={session.user} notice={params.connected!==undefined?'connected':params.connection_error!==undefined?'error':null}/>;
 }

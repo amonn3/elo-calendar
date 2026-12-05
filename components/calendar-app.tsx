@@ -1,5 +1,6 @@
 'use client';
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Bell, CalendarDays, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Globe2, Link2, LogOut, MapPin, Plus, Search, ShieldCheck, Sparkles, TriangleAlert, Video, X, Trash2, Menu, FileText, Upload, Pencil, LoaderCircle, EyeOff, Eye, RefreshCw, PanelRightClose } from 'lucide-react';
 import { parseReport, REPORT_MAX_LENGTH } from '../lib/report-parser';
 import { Account, CalendarEvent, addDays, dateKey, calendarToday, dateFromKey, eventPositions, minutes, overlaps, weekStart, zonedClock } from '../lib/calendar';
@@ -25,32 +26,36 @@ const serverMinute=()=>null;
 const emptyEvent=(d:Date,accountId='personal',start='09:00'):CalendarEvent=>({id:'',title:'',date:dateKey(d),start,end:`${String(Math.min(23,Number(start.slice(0,2))+1)).padStart(2,'0')}:00`,accountId,location:'',description:''});
 function Brand(){return <div className="brand"><span className="brand-mark"><Link2 size={25}/></span><span>elo<span className="brand-period">.</span></span></div>}
 function Provider({provider}:{provider:string}) {return provider==='Google'?<span className="google-g">G</span>:provider==='Importada'?<FileText size={15} className="imported-logo" aria-label="Agenda importada"/>:<span className="ms-logo"><i/><i/><i/><i/></span>}
-export default function CalendarApp({user}:{user:{id:string;name:string;email:string}}){
+// The connection callback reports back through ?connected or ?connection_error; the page reads them on the server so the first render already shows the notice.
+async function request<T>(url:string,init:RequestInit,onExpired:()=>void):Promise<T>{
+ const response=await fetch(url,init);if(response.status===401){onExpired();throw new Error('Sua sessão expirou. Entre novamente.');}
+ const data=await response.json();if(!response.ok)throw new Error(data.error||'Não foi possível concluir a solicitação.');return data;
+}
+export type ConnectionNotice='connected'|'error'|null;
+export default function CalendarApp({user,notice=null}:{user:{id:string;name:string;email:string};notice?:ConnectionNotice}){
+ const router=useRouter();
  const [initialToday]=useState(calendarToday); const nowMinute=useSyncExternalStore(subscribeToClock,currentMinute,serverMinute); const clock=nowMinute===null?null:zonedClock(new Date(nowMinute*60_000)); const today=clock&&clock.date!==dateKey(initialToday)?dateFromKey(clock.date):initialToday; const [anchor,setAnchor]=useState(calendarToday); const [selected,setSelected]=useState(calendarToday);
  const [accounts,setAccounts]=useState<Account[]>([]); const [events,setEvents]=useState<CalendarEvent[]>([]); const [ready,setReady]=useState(false);
  const [view,setView]=useState('Semana'); const [query,setQuery]=useState(''); const [modal,setModal]=useState<'event'|'accounts'|'add'|'import'|'calendar'|'preferences'|'profile'|'help'|null>(null); const [draft,setDraft]=useState<CalendarEvent>(()=>emptyEvent(calendarToday()));
- const [toast,setToast]=useState(''); const [error,setError]=useState(''); const [showConflicts,setShowConflicts]=useState(false); const [sideOpen,setSideOpen]=useState(false); const [details,setDetails]=useState(true); const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [loadError,setLoadError]=useState('');const [syncErrors,setSyncErrors]=useState<string[]>([]);const [refreshVersion,setRefreshVersion]=useState(0);
+ const [toast,setToast]=useState(notice==='connected'?'Conta conectada. Carregando suas agendas…':''); const [error,setError]=useState(''); const [showConflicts,setShowConflicts]=useState(false); const [sideOpen,setSideOpen]=useState(false); const [details,setDetails]=useState(true); const [settledRequest,setSettledRequest]=useState('');const [saving,setSaving]=useState(false);const [loadError,setLoadError]=useState(notice==='error'?'Não foi possível autorizar a conta. Confira a configuração do provedor e tente conectar novamente.':'');const [syncErrors,setSyncErrors]=useState<string[]>([]);const [refreshVersion,setRefreshVersion]=useState(0);
  const [connections,setConnections]=useState<ConnectedAccount[]>([]);const [providers,setProviders]=useState({google:false,microsoft:false}); const [manage,setManage]=useState({id:'',name:'',color:'',confirm:false});const [showHidden,setShowHidden]=useState(false);const [prefs,setPrefs]=useState<{key:string;name:string;sourceName:string;provider:string;color:string|null;baseColor:string}>({key:'',name:'',sourceName:'',provider:'',color:null,baseColor:''});const [importDraft,setImportDraft]=useState<ImportDraft>({calendarId:'',name:'',color:wheelHex(IMPORT_HUES[0]),text:'',file:''});const modalRef=useRef<HTMLDivElement>(null); const scrollRef=useRef<HTMLDivElement>(null);
- async function api<T>(url:string,init:RequestInit={}):Promise<T>{
-  const response=await fetch(url,init);if(response.status===401){window.location.assign('/login');throw new Error('Sua sessão expirou. Entre novamente.');}
-  const data=await response.json();if(!response.ok)throw new Error(data.error||'Não foi possível concluir a solicitação.');return data;
- }
+ // Loading is derived: a request is pending until its key (day, manual refresh, user) is the last one that settled.
+ const anchorKey=dateKey(anchor);const requestKey=`${anchorKey}|${refreshVersion}|${user.id}`;const loading=settledRequest!==requestKey;
+ const api=<T,>(url:string,init:RequestInit={})=>request<T>(url,init,()=>router.replace('/login'));
  useEffect(()=>{
   try{localStorage.removeItem('elo-demo-v1');}catch{}
-  const url=new URL(window.location.href);if(url.searchParams.has('connected'))setToast('Conta conectada. Carregando suas agendas…');
-  if(url.searchParams.has('connection_error'))setLoadError('Não foi possível autorizar a conta. Confira a configuração do provedor e tente conectar novamente.');
-  if(url.searchParams.has('connected')||url.searchParams.has('connection_error'))window.history.replaceState(null,'','/');
+  const url=new URL(window.location.href);if(url.searchParams.has('connected')||url.searchParams.has('connection_error'))window.history.replaceState(null,'','/');
  },[]);
  useEffect(()=>{
-  const controller=new AbortController();setLoading(true);
-  const from=weekStart(new Date(anchor.getFullYear(),anchor.getMonth(),1));const to=addDays(from,42);
-  api<{accounts:Account[];events:CalendarEvent[];connections:ConnectedAccount[];providers:{google:boolean;microsoft:boolean};errors:string[]}>(`/api/calendar?from=${dateKey(from)}&to=${dateKey(to)}`,{signal:controller.signal})
+  const controller=new AbortController();const anchorDate=dateFromKey(anchorKey);
+  const from=weekStart(new Date(anchorDate.getFullYear(),anchorDate.getMonth(),1));const to=addDays(from,42);
+  request<{accounts:Account[];events:CalendarEvent[];connections:ConnectedAccount[];providers:{google:boolean;microsoft:boolean};errors:string[]}>(`/api/calendar?from=${dateKey(from)}&to=${dateKey(to)}`,{signal:controller.signal},()=>router.replace('/login'))
    .then(data=>{let hidden:string[]=[];try{hidden=JSON.parse(localStorage.getItem(`elo-hidden-${user.id}`)||'[]');if(!Array.isArray(hidden))hidden=[];}catch{}
     setAccounts(data.accounts.map(a=>({...a,visible:!hidden.includes(a.id)})));setEvents(data.events);setConnections(data.connections);setProviders(data.providers);setSyncErrors(data.errors);setReady(true);
    }).catch(error=>{if(!controller.signal.aborted)setLoadError(error instanceof Error?error.message:'Não foi possível carregar suas agendas.');})
-   .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+   .finally(()=>{if(!controller.signal.aborted)setSettledRequest(requestKey);});
   return()=>controller.abort();
- },[anchor,refreshVersion,user.id]);
+ },[anchorKey,refreshVersion,requestKey,router,user.id]);
  function toggleAccount(id:string){setAccounts(current=>{const next=current.map(a=>a.id===id?{...a,visible:!a.visible}:a);try{localStorage.setItem(`elo-hidden-${user.id}`,JSON.stringify(next.filter(a=>!a.visible).map(a=>a.id)));}catch{}return next;});}
  async function connect(provider:'google'|'microsoft'){
   setSaving(true);setError('');try{const result=await api<{url:string}>(`/api/connections/${provider}`,{method:'POST'});window.location.assign(result.url);}catch(e){setError(e instanceof Error?e.message:'Não foi possível conectar.');setSaving(false);}
@@ -100,7 +105,7 @@ export default function CalendarApp({user}:{user:{id:string;name:string;email:st
   try{await api('/api/calendar-preferences',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({calendarKey:a.id,hidden:false})});setAccounts(v=>v.map(x=>x.id===a.id?{...x,hidden:false}:x));setRefreshVersion(v=>v+1);setToast(`“${a.name}” voltou para a sua lista.`);}
   catch(e){setToast(e instanceof Error?e.message:'Não foi possível mostrar a agenda.');}finally{setSaving(false);}
  }
- async function logout(){setSaving(true);setError('');try{await api('/api/auth/logout',{method:'POST'});window.location.assign('/login');}catch(e){setError(e instanceof Error?e.message:'Não foi possível sair.');setSaving(false);}}
+ async function logout(){setSaving(true);setError('');try{await api('/api/auth/logout',{method:'POST'});router.replace('/login');}catch(e){setError(e instanceof Error?e.message:'Não foi possível sair.');setSaving(false);}}
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(''),4000);return()=>clearTimeout(timer);},[toast]);
  useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=(SCROLL_START_HOUR-GRID_START_HOUR)*60*PX_PER_MINUTE;},[view]);
  useEffect(()=>{if(!modal)return;const previous=document.activeElement as HTMLElement; const handler=(e:KeyboardEvent)=>{if(e.key==='Escape')setModal(null);if(e.key==='Tab'){const all=modalRef.current?.querySelectorAll<HTMLElement>('button,input,select,textarea,[tabindex="0"]');if(!all?.length)return;const first=all[0],last=all[all.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};document.addEventListener('keydown',handler);modalRef.current?.querySelector<HTMLElement>('input,button')?.focus();return()=>{document.removeEventListener('keydown',handler);previous?.focus();};},[modal]);
