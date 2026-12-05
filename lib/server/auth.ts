@@ -18,7 +18,7 @@ export async function requireSession(request: Request) {
   if (!session) throw new AppError('Entre na sua conta para continuar.', 401);
   return session;
 }
-async function limit(key: string, maximum: number) {
+export async function limit(key: string, maximum: number) {
   const now = Date.now(); const hashed = digest(key);
   await query('DELETE FROM rate_limits WHERE key = $1 AND expires_at <= $2', [hashed, now]);
   const [row] = await query<{ attempts: number }>('INSERT INTO rate_limits (key, attempts, expires_at) VALUES ($1, 1, $2) ON CONFLICT(key) DO UPDATE SET attempts = rate_limits.attempts + 1 RETURNING attempts', [hashed, now + 15 * 60_000]);

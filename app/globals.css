@@ -194,3 +194,45 @@ html{font-size:16px}
 .language-select select:focus-visible{outline:0}
 .login-theme{display:flex;align-items:center;gap:10px}
 @media(max-width:760px){.language-select{height:27px;padding:0 8px}.language-select svg{display:none}}
+.booking-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 20px 40px;background:var(--page)}
+.booking-header{width:100%;max-width:760px;display:flex;justify-content:space-between;align-items:center;margin-bottom:36px}
+.booking-card{width:100%;max-width:760px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:34px 36px}
+.booking-card h1{font-family:'Manrope',sans-serif;font-size:1.75rem;margin:10px 0 8px}
+.booking-intro,.booking-message{color:var(--secondary);font-size:0.9375rem;line-height:1.7;margin:0}
+.booking-zone{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:0.8125rem;margin:10px 0 24px}
+.booking-days{display:flex;flex-direction:column;gap:22px}
+.booking-days h2{font-size:0.875rem;font-weight:600;color:var(--ink);margin:0 0 10px}
+.booking-days h2::first-letter{text-transform:uppercase}
+.booking-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.booking-slots button{border:1px solid var(--border);border-radius:8px;padding:10px 0;font-weight:600;color:var(--purple);background:var(--surface)}
+.booking-slots button:hover{background:var(--purple-bg);border-color:var(--purple)}
+.booking-form{display:flex;flex-direction:column;gap:14px}
+.booking-form label{display:flex;flex-direction:column;gap:8px;font-size:0.875rem;font-weight:500;color:#877793}
+.booking-form input,.booking-form textarea{border:1px solid var(--border);border-radius:7px;padding:11px 12px;background:var(--surface);color:var(--ink)}
+.booking-form textarea{min-height:90px;resize:vertical}
+.booking-selected{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:8px;background:var(--purple-bg);color:var(--purple);font-size:0.875rem;text-transform:none}
+.booking-selected strong{flex:1}
+.text-button{color:var(--purple);font-size:0.8125rem;text-decoration:underline;padding:0}
+.booking-footer{margin-top:26px;font-size:0.75rem;color:var(--muted)}
+@media(max-width:760px){.booking-card{padding:24px 20px}.booking-card h1{font-size:1.5rem}}
+.heading-actions{display:flex;gap:10px;flex-shrink:0}
+.share-modes{margin:4px 0 18px}
+.share-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end}
+.share-row>label{display:flex;flex-direction:column;gap:8px;font-size:0.875rem;font-weight:500;color:#877793;margin-bottom:17px}
+.share-row input,.share-row select{padding:10px 7px}
+.modal form .check-row,.share-row .check-row{flex-direction:row;align-items:center;gap:8px;padding-bottom:10px}
+.check-row input{width:16px;height:16px;accent-color:var(--purple)}
+.share-hint{font-size:0.8125rem;color:var(--secondary);margin:0 0 6px}
+.share-calendly{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--border);border-radius:8px;margin-bottom:16px;font-size:0.875rem;color:var(--secondary)}
+.share-calendly p{margin:0;line-height:1.6}
+.share-calendly.connected span{display:flex;align-items:center;gap:6px;color:var(--green)}
+.share-result p{display:flex;align-items:center;gap:6px;font-size:0.875rem;color:var(--green)}
+.share-result input{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:7px;background:var(--surface-muted);color:var(--ink);font-size:0.875rem}
+.share-result a{text-decoration:none}
+.share-links{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.share-links h3{font-size:0.8125rem;letter-spacing:0.5px;color:var(--secondary);margin:0 0 10px}
+.share-link{display:flex;align-items:center;gap:6px;padding:8px 0}
+.share-link>span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.share-link strong{font-size:0.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share-link small{font-size:0.75rem;color:var(--muted)}
+@media(max-width:760px){.share-row{grid-template-columns:1fr 1fr}.heading-actions{gap:6px}}

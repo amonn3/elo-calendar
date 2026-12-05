@@ -68,6 +68,18 @@ export function PolicyEs({ contact }: { contact: string }) {
         las agendas van directamente del servidor de elo a Google o Microsoft.
       </p>
 
+      <p>
+        <strong>Enlaces de reserva.</strong> Si creas un enlace de reserva de elo, quien tenga el enlace solo ve tu
+        nombre y los horarios libres dentro del periodo que elegiste, nunca títulos ni detalles de tus eventos. El
+        nombre, el correo y el mensaje de quien reserva van a la descripción del evento creado en la agenda que
+        elegiste. Puedes desactivar el enlace en cualquier momento.
+      </p>
+      <p>
+        <strong>Calendly.</strong> Si conectas Calendly, elo guarda los tokens de esa conexión cifrados y envía a
+        Calendly solo los horarios libres del enlace que decidas crear. Las reservas hechas con ese enlace siguen la
+        política de privacidad de Calendly.
+      </p>
+
       <h2>5. Tu control sobre el acceso</h2>
       <ul>
         <li>

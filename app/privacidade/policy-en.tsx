@@ -67,6 +67,18 @@ export function PolicyEn({ contact }: { contact: string }) {
         from elo’s server to Google or Microsoft.
       </p>
 
+      <p>
+        <strong>Booking links.</strong> If you create an elo booking link, anyone with the link sees only your name
+        and the free times within the window you chose, never the titles or details of your events. The name, email
+        and message of whoever books go into the description of the event created in the calendar you chose. You can
+        turn the link off at any time.
+      </p>
+      <p>
+        <strong>Calendly.</strong> If you connect Calendly, elo keeps that connection’s tokens encrypted and sends
+        Calendly only the free times of the link you decide to create. Bookings made through that link follow
+        Calendly’s privacy policy.
+      </p>
+
       <h2>5. Your control over access</h2>
       <ul>
         <li>
