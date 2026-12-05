@@ -30,6 +30,9 @@ It focuses on a clear view of your time, with **day, week, month, and agenda** v
 - **Recurring events.** Provider queries expand recurring instances and follow pagination when loading schedules.
 - **Explicit refresh.** Reload calendars with the refresh button; navigation and saved changes also fetch updated events.
 - **Personal accounts and sessions.** Register with email and password, sign in, and revoke your session by signing out.
+- **Share your free time.** "Share free time" creates a link that offers only the slots that are free in *every* calendar elo reads, inside the day and hour window you choose (with an optional weekdays-only filter):
+  - **elo link** (always available): a public `/agendar/<token>` page that shows only free slots, never event titles. The owner picks which writable calendar receives the bookings. Free time is recalculated on every visit and rechecked before each booking, and links can be copied again or turned off later.
+  - **Calendly** (when configured): elo creates a one-off Calendly event type offering exactly those slots. Calendly cannot receive busy times from other apps, so this link is a snapshot of free time when it is created, and the booking goes to the calendar configured in Calendly. If Calendly refuses, the modal offers to create an elo link with the same options.
 - **Light and dark themes.** Your theme preference is saved in your browser when storage is available.
 - **Portuguese, English, and Spanish.** A language selector sits next to the theme switch on the login and calendar screens. The choice is saved in a cookie, like the theme; without one, elo follows the browser language and falls back to Portuguese. Server error messages and the privacy policy follow the same choice. Meeting reports are still read in their Portuguese format (`Relatório`, `Seg 13/11`, `09h30–10h`).
 

@@ -21,6 +21,8 @@ Adicione também:
 | `GOOGLE_CLIENT_SECRET` | Client secret OAuth do Google |
 | `MICROSOFT_CLIENT_ID` | Application/client ID do Microsoft Entra |
 | `MICROSOFT_CLIENT_SECRET` | Valor do client secret do Microsoft Entra |
+| `CALENDLY_CLIENT_ID` | Opcional. Client ID do app OAuth do Calendly |
+| `CALENDLY_CLIENT_SECRET` | Opcional. Client secret do app OAuth do Calendly |
 | `MICROSOFT_TENANT_ID` | `common` para contas pessoais e organizacionais |
 
 Gere a chave com `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` e salve-a apenas nas configurações privadas do ambiente. Não envie segredos em commits, issues ou mensagens.
@@ -60,6 +62,19 @@ No Microsoft Entra admin center:
 Para testar OAuth local com Microsoft, use uma URI de loopback permitida pelo Entra; se optar por `http://localhost:5173`, ajuste `APP_URL` e abra o elo nesse mesmo host, do login até o callback. Cookies de `localhost` e `127.0.0.1` são distintos. Em produção, use a URL HTTPS estável.
 
 Referência: [Fluxo de autorização Microsoft](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow), [restrições de redirect URI](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url), [Microsoft Graph Calendar](https://learn.microsoft.com/en-us/graph/api/resources/calendar).
+
+## 4.1 Calendly (opcional)
+
+Os links de horários livres do elo funcionam sem o Calendly. O Calendly é só uma segunda opção no modal "Compartilhar horários".
+
+1. Em https://calendly.com/app/developer, abra **OAuth apps** e crie um app.
+2. Redirect URI: `${APP_URL}/api/calendly/callback` (ex.: `https://elo-calendar.vercel.app/api/calendly/callback`). O ambiente **Sandbox** aceita `http://localhost`; o de **Production** exige HTTPS.
+3. Escopos: `users:read` e `event_types:write`.
+4. Copie o client ID e o client secret (o Calendly mostra só uma vez) para `CALENDLY_CLIENT_ID` e `CALENDLY_CLIENT_SECRET`.
+
+O fluxo usa PKCE (S256). O token de acesso dura 2 horas, e o refresh token é de uso único: cada renovação grava o novo token antes de qualquer outra chamada. O elo cria um *one-off event type* com `date_setting.type = "spots"` contendo só os horários livres calculados a partir de todas as agendas conectadas, porque a API do Calendly não aceita horários ocupados vindos de outros apps.
+
+Referência: [Criar um app OAuth](https://developer.calendly.com/docs/authentication/creating-an-oauth-app), [escopos](https://developer.calendly.com/docs/authentication/scopes), [one-off event types](https://developer.calendly.com/api-docs/calendly-api/event-types/create-one-off-event-type).
 
 ## 5. Vercel
 
