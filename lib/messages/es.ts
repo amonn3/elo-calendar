@@ -30,7 +30,7 @@ export const es:Messages={
   workspace:'TU ESPACIO, TU TIEMPO',createEvent:'Crear evento',myCalendar:'Mi calendario',connectedAccounts:'Cuentas conectadas',previousMonth:'Mes anterior',nextMonth:'Mes siguiente',
   myCalendars:'MIS AGENDAS',addCalendar:'Añadir agenda',editCalendar:(name:string)=>`Editar agenda ${name}`,hiddenCount:(n:number)=>n===1?'1 agenda oculta':`${n} agendas ocultas`,showCalendar:(name:string)=>`Mostrar agenda ${name}`,showAgain:'Mostrar de nuevo',
   syncing:'Sincronizando…',synced:'Tus agendas conectadas',help:'Ayuda y primeros pasos',personalSpace:'Tu espacio personal',
-  openMenu:'Abrir menú',breadcrumbSpace:'Mi espacio',breadcrumbCalendar:'Calendario',refresh:'Actualizar agendas',notifications:'Notificaciones',overlapsThisWeek:(n:number)=>`Hay ${n} eventos superpuestos esta semana.`,noNotifications:'Sin notificaciones. Tu agenda está al día.',profile:'Tu perfil',
+  collapseMenu:'Contraer menú',expandMenu:'Expandir menú',closeMenu:'Cerrar menú',openMenu:'Abrir menú',breadcrumbSpace:'Mi espacio',breadcrumbCalendar:'Calendario',refresh:'Actualizar agendas',notifications:'Notificaciones',overlapsThisWeek:(n:number)=>`Hay ${n} eventos superpuestos esta semana.`,noNotifications:'Sin notificaciones. Tu agenda está al día.',profile:'Tu perfil',
   eyebrow:'TODO CONECTADO. MÁS TRANQUILIDAD.',headline:'Tu tiempo, en un solo lugar',subhead:'Trabajo, proyectos y vida personal. Encuentra espacio para todo.',connectAccount:'Conectar cuenta',
   weekEvents:'Eventos esta semana',appointments:'compromisos',allSynced:'todo sincronizado',overlaps:'Superposiciones de horario',letsOrganize:'¿lo organizamos?',allGood:'todo en orden',
   retry:'Intentar de nuevo',seeAccounts:'Ver cuentas',loading:'Cargando tus agendas…',

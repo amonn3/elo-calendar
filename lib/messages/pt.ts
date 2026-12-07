@@ -30,7 +30,7 @@ export const pt={
   workspace:'SEU ESPAÇO, SEU TEMPO',createEvent:'Criar evento',myCalendar:'Meu calendário',connectedAccounts:'Contas conectadas',previousMonth:'Mês anterior',nextMonth:'Próximo mês',
   myCalendars:'MINHAS AGENDAS',addCalendar:'Adicionar agenda',editCalendar:(name:string)=>`Editar agenda ${name}`,hiddenCount:(n:number)=>n===1?'1 agenda oculta':`${n} agendas ocultas`,showCalendar:(name:string)=>`Mostrar agenda ${name}`,showAgain:'Mostrar de novo',
   syncing:'Sincronizando…',synced:'Suas agendas conectadas',help:'Ajuda e primeiros passos',personalSpace:'Seu espaço pessoal',
-  openMenu:'Abrir menu',breadcrumbSpace:'Meu espaço',breadcrumbCalendar:'Calendário',refresh:'Atualizar agendas',notifications:'Notificações',overlapsThisWeek:(n:number)=>`Há ${n} eventos com sobreposição nesta semana.`,noNotifications:'Nenhuma notificação. Sua agenda está em dia.',profile:'Seu perfil',
+  collapseMenu:'Recolher menu',expandMenu:'Expandir menu',closeMenu:'Fechar menu',openMenu:'Abrir menu',breadcrumbSpace:'Meu espaço',breadcrumbCalendar:'Calendário',refresh:'Atualizar agendas',notifications:'Notificações',overlapsThisWeek:(n:number)=>`Há ${n} eventos com sobreposição nesta semana.`,noNotifications:'Nenhuma notificação. Sua agenda está em dia.',profile:'Seu perfil',
   eyebrow:'TUDO CONECTADO. MAIS TRANQUILIDADE.',headline:'Seu tempo, em um só lugar',subhead:'Trabalho, projetos e vida pessoal. Encontre espaço para tudo.',connectAccount:'Conectar conta',
   weekEvents:'Eventos nesta semana',appointments:'compromissos',allSynced:'tudo em sincronia',overlaps:'Sobreposições de horário',letsOrganize:'vamos organizar?',allGood:'tudo certo por aqui',
   retry:'Tentar novamente',seeAccounts:'Ver contas',loading:'Carregando suas agendas…',
