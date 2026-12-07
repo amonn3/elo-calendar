@@ -30,7 +30,7 @@ export const en:Messages={
   workspace:'YOUR SPACE, YOUR TIME',createEvent:'Create event',myCalendar:'My calendar',connectedAccounts:'Connected accounts',previousMonth:'Previous month',nextMonth:'Next month',
   myCalendars:'MY CALENDARS',addCalendar:'Add calendar',editCalendar:(name:string)=>`Edit calendar ${name}`,hiddenCount:(n:number)=>n===1?'1 hidden calendar':`${n} hidden calendars`,showCalendar:(name:string)=>`Show calendar ${name}`,showAgain:'Show again',
   syncing:'Syncing…',synced:'Your connected calendars',help:'Help and getting started',personalSpace:'Your personal space',
-  openMenu:'Open menu',breadcrumbSpace:'My space',breadcrumbCalendar:'Calendar',refresh:'Refresh calendars',notifications:'Notifications',overlapsThisWeek:(n:number)=>`There are ${n} overlapping events this week.`,noNotifications:'No notifications. Your calendar is up to date.',profile:'Your profile',
+  collapseMenu:'Collapse menu',expandMenu:'Expand menu',closeMenu:'Close menu',openMenu:'Open menu',breadcrumbSpace:'My space',breadcrumbCalendar:'Calendar',refresh:'Refresh calendars',notifications:'Notifications',overlapsThisWeek:(n:number)=>`There are ${n} overlapping events this week.`,noNotifications:'No notifications. Your calendar is up to date.',profile:'Your profile',
   eyebrow:'ALL CONNECTED. MORE PEACE OF MIND.',headline:'Your time, in one place',subhead:'Work, projects and personal life. Find room for everything.',connectAccount:'Connect account',
   weekEvents:'Events this week',appointments:'appointments',allSynced:'all in sync',overlaps:'Schedule overlaps',letsOrganize:'shall we sort them out?',allGood:'all good here',
   retry:'Try again',seeAccounts:'See accounts',loading:'Loading your calendars…',
