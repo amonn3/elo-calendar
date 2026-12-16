@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { Link2 } from 'lucide-react';
-import { LOCALE_COOKIE, type Locale, negotiateLocale, parseLocale } from '../../lib/i18n';
+import { LOCALE_COOKIE, type Locale, resolveLocale } from '../../lib/i18n';
 import { PolicyEn } from './policy-en';
 import { PolicyEs } from './policy-es';
 import { PolicyPt } from './policy-pt';
@@ -16,7 +16,7 @@ const META: Record<Locale, { title: string; description: string; back: string }>
 const POLICY = { pt: PolicyPt, en: PolicyEn, es: PolicyEs };
 
 async function currentLocale(): Promise<Locale> {
-  return parseLocale((await cookies()).get(LOCALE_COOKIE)?.value) ?? negotiateLocale((await headers()).get('accept-language'));
+  return resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
 }
 
 export async function generateMetadata(): Promise<Metadata> {
