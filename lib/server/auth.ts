@@ -4,6 +4,8 @@ import { digest, hashPassword, randomToken, verifyPassword } from './crypto.ts';
 import { query } from './database.ts';
 const SESSION_AGE = 7 * 24 * 60 * 60 * 1000;
 const LOGIN_FAILURES = 8;
+const REGISTRATIONS_PER_HOUR = 10;
+const REGISTER_FAILED = 'Não foi possível criar a conta com esses dados. Confira as informações ou, se você já tem conta, use Entrar.';
 export const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-elo-session' : 'elo-session';
 export type User = { id: string; email: string; name: string };
 export function cookieValue(header: string | null, name: string) { return (header || '').split(';').map(v => v.trim()).find(v => v.startsWith(`${name}=`))?.slice(name.length + 1) || ''; }
@@ -20,7 +22,7 @@ export async function requireSession(request: Request) {
   return session;
 }
 const LIMIT_WINDOW = 15 * 60_000;
-const tooMany = () => new AppError('Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.', 429);
+const tooMany = (windowMs = LIMIT_WINDOW) => new AppError(windowMs === LIMIT_WINDOW ? 'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.' : 'Muitas tentativas. Aguarde um pouco antes de tentar novamente.', 429);
 // Counters live in rate_limits under a hashed key and reset when their window ends.
 export async function recordAttempt(key: string, windowMs = LIMIT_WINDOW) {
   const now = Date.now(); const hashed = digest(key);
@@ -38,8 +40,8 @@ export async function assertBelow(key: string, maximum: number) {
   if (await attemptsOf(key) >= maximum) throw tooMany();
 }
 // Counts every call, successful or not: use it for volume limits such as requests per IP.
-export async function limit(key: string, maximum: number) {
-  if (await recordAttempt(key) > maximum) throw tooMany();
+export async function limit(key: string, maximum: number, windowMs = LIMIT_WINDOW) {
+  if (await recordAttempt(key, windowMs) > maximum) throw tooMany(windowMs);
 }
 // Vercel overwrites x-vercel-forwarded-for; never trust a client-supplied x-forwarded-for.
 export function clientIp(request: Request) { return process.env.VERCEL ? request.headers.get('x-vercel-forwarded-for') || 'unknown' : 'local'; }
@@ -58,14 +60,27 @@ export async function authAction(request: Request, action: string) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || password.length < 12 || password.length > 128) throw new AppError('Informe um e-mail válido e uma senha com 12 a 128 caracteres.');
     const ip = clientIp(request);
     await limit(`ip:${ip}`, 30);
-    let user: User;
+    let user: User; let created = false;
     if (action === 'register') {
+      // Accounts are created rarely; a low hourly cap per IP keeps scripted sign-ups and email probing slow.
+      // Without a platform-verified IP every request shares the 'local' key, so the cap would block every sign-up there.
+      if (ip !== 'local') await limit(`register:${ip}`, REGISTRATIONS_PER_HOUR, 60 * 60_000);
       const name = typeof data.name === 'string' ? data.name.trim() : '';
       if (name.length < 2 || name.length > 80) throw new AppError('Informe seu nome (2 a 80 caracteres).');
       const passwordHash = await hashPassword(password);
       const rows = await query<User>('INSERT INTO users (id,email,name,password_hash,created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING RETURNING id,email,name', [randomUUID(), email, name, passwordHash, Date.now()]);
-      if (!rows[0]) throw new AppError('Não foi possível criar a conta com este e-mail. Tente entrar na sua conta.', 409);
-      user = rows[0];
+      // A new account also runs a second scrypt, matching the existing-email path, so response time does not tell them apart.
+      if (rows[0]) { await verifyPassword(password, passwordHash); user = rows[0]; created = true; }
+      else {
+        // The email already has an account: with its password this is just a sign-in, so nothing new is revealed.
+        // Otherwise answer like any invalid sign-up (400, no hint that the email exists), and count it as a failed login so this path cannot be used to guess passwords.
+        const failures = `login-failure:${email}:${ip}`;
+        await assertBelow(failures, LOGIN_FAILURES);
+        const [row] = await query<User & { password_hash: string }>('SELECT id,email,name,password_hash FROM users WHERE email = $1', [email]);
+        if (!row || !await verifyPassword(password, row.password_hash)) { await recordAttempt(failures); throw new AppError(REGISTER_FAILED); }
+        await clearAttempts(failures);
+        user = { id: row.id, email: row.email, name: row.name };
+      }
     } else {
       // Only failures count, and per email and IP: someone else's wrong passwords cannot lock the owner out.
       const failures = `login-failure:${email}:${ip}`;
@@ -80,6 +95,6 @@ export async function authAction(request: Request, action: string) {
     const token = randomToken();
     await query('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES ($1,$2,$3)', [digest(token), user.id, Date.now() + SESSION_AGE]);
     await query('DELETE FROM sessions WHERE expires_at <= $1', [Date.now()]);
-    const response = json({ user }, action === 'register' ? 201 : 200); response.headers.set('Set-Cookie', sessionCookie(token)); return response;
+    const response = json({ user }, created ? 201 : 200); response.headers.set('Set-Cookie', sessionCookie(token)); return response;
   } catch (error) { return failure(error, request); }
 }
