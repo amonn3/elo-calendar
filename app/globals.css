@@ -203,7 +203,7 @@ html{font-size:16px}
 [data-theme="dark"] .language-menu{box-shadow:0 10px 35px #0000005c}
 [data-theme="dark"] .language-select-trigger{color:#b3a2cb}
 .login-theme{display:flex;align-items:center;gap:10px}
-@media(max-width:760px){.language-select{height:27px;padding:0 8px}.language-select svg{display:none}}
+@media(max-width:760px){.language-select-trigger{height:27px;padding:0 8px}.language-select-trigger>svg:first-child{display:none}.language-menu{min-width:140px}}
 .booking-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 20px 40px;background:var(--page)}
 .booking-header{width:100%;max-width:760px;display:flex;justify-content:space-between;align-items:center;margin-bottom:36px}
 .booking-card{width:100%;max-width:760px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:34px 36px}
