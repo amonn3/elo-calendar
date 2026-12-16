@@ -1,6 +1,7 @@
 export type Locale='pt'|'en'|'es';
 export const LOCALES:readonly Locale[]=['pt','en','es'];
-export const DEFAULT_LOCALE:Locale='pt';
+// English is the default for everyone; only a choice made in the language select changes it.
+export const DEFAULT_LOCALE:Locale='en';
 export const LOCALE_COOKIE='elo-locale';
 export const LOCALE_MAX_AGE=60*60*24*365;
 // Each option names its language in that language, so anyone can find their own.
