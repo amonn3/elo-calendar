@@ -63,7 +63,8 @@ export async function authAction(request: Request, action: string) {
     let user: User; let created = false;
     if (action === 'register') {
       // Accounts are created rarely; a low hourly cap per IP keeps scripted sign-ups and email probing slow.
-      await limit(`register:${ip}`, REGISTRATIONS_PER_HOUR, 60 * 60_000);
+      // Without a platform-verified IP every request shares the 'local' key, so the cap would block every sign-up there.
+      if (ip !== 'local') await limit(`register:${ip}`, REGISTRATIONS_PER_HOUR, 60 * 60_000);
       const name = typeof data.name === 'string' ? data.name.trim() : '';
       if (name.length < 2 || name.length > 80) throw new AppError('Informe seu nome (2 a 80 caracteres).');
       const passwordHash = await hashPassword(password);
