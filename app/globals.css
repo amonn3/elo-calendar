@@ -200,6 +200,8 @@ html{font-size:16px}
 .language-menu li[aria-selected="true"]{color:var(--purple);font-weight:600}
 .language-menu li[aria-selected="true"].active{background:var(--purple-bg)}
 .language-menu li:focus-visible{box-shadow:inset 0 0 0 2px #9879e2}
+[data-theme="dark"] .language-menu{box-shadow:0 10px 35px #0000005c}
+[data-theme="dark"] .language-select-trigger{color:#b3a2cb}
 .login-theme{display:flex;align-items:center;gap:10px}
 @media(max-width:760px){.language-select{height:27px;padding:0 8px}.language-select svg{display:none}}
 .booking-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 20px 40px;background:var(--page)}
