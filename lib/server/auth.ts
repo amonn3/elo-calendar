@@ -38,8 +38,8 @@ export async function assertBelow(key: string, maximum: number) {
   if (await attemptsOf(key) >= maximum) throw tooMany();
 }
 // Counts every call, successful or not: use it for volume limits such as requests per IP.
-export async function limit(key: string, maximum: number) {
-  if (await recordAttempt(key) > maximum) throw tooMany();
+export async function limit(key: string, maximum: number, windowMs = LIMIT_WINDOW) {
+  if (await recordAttempt(key, windowMs) > maximum) throw tooMany();
 }
 // Vercel overwrites x-vercel-forwarded-for; never trust a client-supplied x-forwarded-for.
 export function clientIp(request: Request) { return process.env.VERCEL ? request.headers.get('x-vercel-forwarded-for') || 'unknown' : 'local'; }
