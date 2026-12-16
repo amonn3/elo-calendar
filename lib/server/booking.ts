@@ -73,7 +73,9 @@ const LOCK_MS = 2 * 60_000;
 // Daily caps count only bookings that were written, so failed or rejected attempts never use them up.
 const DAY_MS = 24 * 60 * 60_000;
 export const BOOKINGS_PER_LINK_PER_DAY = 20;
+export const BOOKINGS_PER_EMAIL_PER_DAY = 2;
 const LINK_FULL = 'Este link atingiu o limite de agendamentos de hoje. Tente novamente amanhã.';
+const EMAIL_FULL = 'Você já fez o máximo de agendamentos permitido neste link hoje.';
 export async function book(request: Request, token: string) {
   try {
     assertSameOrigin(request);
@@ -85,6 +87,8 @@ export async function book(request: Request, token: string) {
     if (name.length < 2 || name.length > 80 || email.length > 254 || !EMAIL.test(email) || note.length > 1000) throw new AppError('Informe seu nome e um e-mail válido.');
     const linkKey = `booking-link:${row.id}`;
     if (await attemptsOf(linkKey) >= BOOKINGS_PER_LINK_PER_DAY) throw new AppError(LINK_FULL, 429);
+    const emailKey = `booking-email:${row.id}:${email.toLowerCase()}`;
+    if (await attemptsOf(emailKey) >= BOOKINGS_PER_EMAIL_PER_DAY) throw new AppError(EMAIL_FULL, 429);
     const slot = (await openSlots(row)).find(s => s.date === data.date && s.start === data.start);
     if (!slot) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
     await query('DELETE FROM booking_locks WHERE expires_at <= $1', [Date.now()]);
@@ -98,7 +102,7 @@ export async function book(request: Request, token: string) {
       await query('DELETE FROM booking_locks WHERE user_id=$1 AND event_date=$2 AND start_time=$3', [row.user_id, slot.date, slot.start]);
       throw error instanceof AppError && error.status === 403 ? new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503) : error;
     }
-    await recordAttempt(linkKey, DAY_MS);
+    await recordAttempt(linkKey, DAY_MS); await recordAttempt(emailKey, DAY_MS);
     return json({ date: slot.date, start: slot.start, end: slot.end }, 201);
   } catch (error) { return failure(error, request); }
 }
