@@ -4,6 +4,7 @@ import { Check, ChevronDown } from 'lucide-react';
 export type SelectOption<T extends string | number> = { value: T; label: string; lang?: string };
 type Variant = 'field' | 'compact' | 'pill';
 // elo's own dropdown, used instead of the native <select> so the open menu follows the app's look in both themes.
+// Inside a <label>, clicks in the menu cancel the label's activation, which would otherwise reopen the menu.
 // It behaves like a listbox: arrows, Home, End, Enter or Space to pick, Escape to close, Tab or a click outside to leave.
 export function Select<T extends string | number>({ value, options, onChange, label, variant = 'field', disabled = false, icon, className = '' }: { value: T; options: SelectOption<T>[]; onChange: (value: T) => void; label: string; variant?: Variant; disabled?: boolean; icon?: ReactNode; className?: string }) {
   const [open, setOpen] = useState(false); const [active, setActive] = useState(0); const [above, setAbove] = useState(false);
@@ -38,6 +39,6 @@ export function Select<T extends string | number>({ value, options, onChange, la
   }
   return <div ref={root} className={`ui-select ${variant} ${className}`.trim()}>
     <button ref={trigger} type="button" className="ui-select-trigger" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${current?.label ?? ''}`} onClick={() => open ? close() : show()} onKeyDown={onTriggerKey}>{icon}<span className="ui-select-value" lang={current?.lang}>{current?.label}</span><ChevronDown size={variant === 'field' ? 15 : 13} aria-hidden="true" className="ui-select-chevron"/></button>
-    {open && <ul className={`ui-select-menu ${above ? 'above' : ''}`.trim()} role="listbox" aria-label={label} onKeyDown={onMenuKey}>{options.map((o, i) => <li key={String(o.value)} ref={el => { items.current[i] = el; }} role="option" aria-selected={o.value === value} lang={o.lang} tabIndex={i === active ? 0 : -1} className={i === active ? 'active' : ''} onMouseEnter={() => setActive(i)} onClick={() => choose(i)}><span>{o.label}</span>{o.value === value && <Check size={14} aria-hidden="true"/>}</li>)}</ul>}
+    {open && <ul className={`ui-select-menu ${above ? 'above' : ''}`.trim()} role="listbox" aria-label={label} onKeyDown={onMenuKey} onClick={e => e.preventDefault()}>{options.map((o, i) => <li key={String(o.value)} ref={el => { items.current[i] = el; }} role="option" aria-selected={o.value === value} lang={o.lang} tabIndex={i === active ? 0 : -1} className={i === active ? 'active' : ''} onMouseEnter={() => setActive(i)} onClick={e => { e.preventDefault(); choose(i); }}><span>{o.label}</span>{o.value === value && <Check size={14} aria-hidden="true"/>}</li>)}</ul>}
   </div>;
 }
