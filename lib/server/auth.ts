@@ -3,6 +3,7 @@ import { AppError, assertSameOrigin, body, failure, json } from './config.ts';
 import { digest, hashPassword, randomToken, verifyPassword } from './crypto.ts';
 import { query } from './database.ts';
 const SESSION_AGE = 7 * 24 * 60 * 60 * 1000;
+const LOGIN_FAILURES = 8;
 export const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-elo-session' : 'elo-session';
 export type User = { id: string; email: string; name: string };
 export function cookieValue(header: string | null, name: string) { return (header || '').split(';').map(v => v.trim()).find(v => v.startsWith(`${name}=`))?.slice(name.length + 1) || ''; }
@@ -56,7 +57,7 @@ export async function authAction(request: Request, action: string) {
     const password = typeof data.password === 'string' ? data.password : '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || password.length < 12 || password.length > 128) throw new AppError('Informe um e-mail válido e uma senha com 12 a 128 caracteres.');
     const ip = clientIp(request);
-    await limit(`ip:${ip}`, 30); await limit(`email:${email}`, 8);
+    await limit(`ip:${ip}`, 30);
     let user: User;
     if (action === 'register') {
       const name = typeof data.name === 'string' ? data.name.trim() : '';
@@ -66,10 +67,14 @@ export async function authAction(request: Request, action: string) {
       if (!rows[0]) throw new AppError('Não foi possível criar a conta com este e-mail. Tente entrar na sua conta.', 409);
       user = rows[0];
     } else {
+      // Only failures count, and per email and IP: someone else's wrong passwords cannot lock the owner out.
+      const failures = `login-failure:${email}:${ip}`;
+      await assertBelow(failures, LOGIN_FAILURES);
       const [row] = await query<User & { password_hash: string }>('SELECT id,email,name,password_hash FROM users WHERE email = $1', [email]);
       // Run scrypt even for unknown emails to avoid a fast account-existence signal.
       const valid = row ? await verifyPassword(password, row.password_hash) : (await hashPassword(password), false);
-      if (!row || !valid) throw new AppError('E-mail ou senha incorretos.', 401);
+      if (!row || !valid) { await recordAttempt(failures); throw new AppError('E-mail ou senha incorretos.', 401); }
+      await clearAttempts(failures);
       user = { id: row.id, email: row.email, name: row.name };
     }
     const token = randomToken();
