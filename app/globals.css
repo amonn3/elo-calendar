@@ -209,7 +209,7 @@ html{font-size:16px}
 .ui-select.pill .ui-select-value{color:var(--ink)}
 .ui-select.pill .ui-select-chevron{color:inherit}
 .ui-select.pill .ui-select-trigger:hover,.ui-select.pill .ui-select-trigger[aria-expanded="true"]{border-color:var(--purple);color:var(--purple)}
-.ui-select-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:60;min-width:100%;max-height:282px;overflow-y:auto;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--border);border-radius:11px;box-shadow:0 8px 35px #4c33651c;animation:appear .15s ease-out}
+.ui-select-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:max-content;min-width:100%;max-width:min(440px,calc(100vw - 40px));max-height:282px;overflow-y:auto;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--border);border-radius:11px;box-shadow:0 8px 35px #4c33651c;animation:appear .15s ease-out}
 .ui-select-menu.above{top:auto;bottom:calc(100% + 6px)}
 .ui-select.pill .ui-select-menu,.ui-select.compact .ui-select-menu{left:auto;right:0;min-width:160px}
 .ui-select-menu li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border-radius:7px;font-size:0.875rem;font-weight:400;color:var(--ink);cursor:pointer;outline:0;overflow-wrap:anywhere}
