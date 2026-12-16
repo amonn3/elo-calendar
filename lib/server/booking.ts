@@ -3,7 +3,7 @@ import { zonedClock } from '../calendar.ts';
 import { freeSlots, parseShareOptions, slotRange, type ShareOptions, type Slot } from '../free-slots.ts';
 import { DEFAULT_LOCALE, type Locale, requestLocale } from '../i18n.ts';
 import { messages } from '../messages/index.ts';
-import { limit, requireSession } from './auth.ts';
+import { clientIp, limit, requireSession } from './auth.ts';
 import { busyEvents } from './busy.ts';
 import { validateTitle } from './calendly.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
@@ -73,8 +73,7 @@ const LOCK_MS = 2 * 60_000;
 export async function book(request: Request, token: string) {
   try {
     assertSameOrigin(request);
-    const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-    await limit(`booking:${ip}`, 20);
+    await limit(`booking:${clientIp(request)}`, 20);
     const row = await linkByToken(token); if (!row) throw new AppError('Link de agendamento não encontrado.', 404);
     const data = await body(request);
     const name = typeof data.name === 'string' ? data.name.replace(/\s+/g, ' ').trim() : ''; const email = typeof data.email === 'string' ? data.email.trim() : '';
