@@ -10,7 +10,7 @@ import { validateTitle } from './calendly.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
 import { decrypt, digest, encrypt, randomToken } from './crypto.ts';
 import { query } from './database.ts';
-import { forgetSlots } from './slot-cache.ts';
+import { cacheSlots, cachedSlots, forgetSlots } from './slot-cache.ts';
 import { assertWritable, createEvent } from './event-actions.ts';
 // Native booking links: the owner opens a day and time window, picks the calendar that receives the bookings, and shares /agendar/<token>.
 // The public page shows only free slots (never event titles); each booking re-checks every calendar before writing.
@@ -65,10 +65,14 @@ async function openSlots(row: LinkRow): Promise<Slot[]> {
 }
 export type PublicBooking = { status: 'ok'; title: string; owner: string; duration: number; slots: Slot[] } | { status: 'gone' } | { status: 'error' };
 // Used by the server-rendered public page.
+// Visits read the slots from the short cache; only a miss reads the owner's calendars.
 export async function publicBooking(token: string): Promise<PublicBooking> {
   const row = await linkByToken(token); if (!row) return { status: 'gone' };
-  try { return { status: 'ok', title: row.title, owner: row.owner_name, duration: Number(row.duration), slots: await openSlots(row) }; }
-  catch { return { status: 'error' }; }
+  try {
+    let slots = cachedSlots(row.id);
+    if (!slots) { slots = await openSlots(row); cacheSlots(row.id, slots); }
+    return { status: 'ok', title: row.title, owner: row.owner_name, duration: Number(row.duration), slots };
+  } catch { return { status: 'error' }; }
 }
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 // Locks expire quickly: they only stop two people from taking the same slot at the same moment. After that the event itself occupies the calendar.
