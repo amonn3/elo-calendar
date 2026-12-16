@@ -47,6 +47,7 @@ const SERVER_MESSAGES:Record<string,Translation>={
  'Informe seu nome (2 a 80 caracteres).':{en:'Enter your name (2 to 80 characters).',es:'Escribe tu nombre (de 2 a 80 caracteres).'},
  'Informe título, data e horários válidos. O término deve ser após o início.':{en:'Enter a valid title, date and times. The end must be after the start.',es:'Indica un título, una fecha y horarios válidos. El fin debe ser posterior al inicio.'},
  'Informe um e-mail válido e uma senha com 12 a 128 caracteres.':{en:'Enter a valid email and a password with 12 to 128 characters.',es:'Indica un correo válido y una contraseña de 12 a 128 caracteres.'},
+ 'Este link atingiu o limite de agendamentos de hoje. Tente novamente amanhã.':{en:'This link has reached today\'s booking limit. Try again tomorrow.',es:'Este enlace alcanzó el límite de reservas de hoy. Inténtalo de nuevo mañana.'},
  'Muitas tentativas. Aguarde um pouco antes de tentar novamente.':{en:'Too many attempts. Wait a while before trying again.',es:'Demasiados intentos. Espera un poco antes de volver a intentarlo.'},
  'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.':{en:'Too many attempts. Wait 15 minutes before trying again.',es:'Demasiados intentos. Espera 15 minutos antes de volver a intentarlo.'},
  'Nenhuma reunião foi reconhecida no relatório.':{en:'No meetings were recognized in the report.',es:'No se reconoció ninguna reunión en el informe.'},
