@@ -10,6 +10,7 @@ import { validateTitle } from './calendly.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
 import { decrypt, digest, encrypt, randomToken } from './crypto.ts';
 import { query } from './database.ts';
+import { forgetSlots } from './slot-cache.ts';
 import { assertWritable, createEvent } from './event-actions.ts';
 // Native booking links: the owner opens a day and time window, picks the calendar that receives the bookings, and shares /agendar/<token>.
 // The public page shows only free slots (never event titles); each booking re-checks every calendar before writing.
@@ -46,6 +47,7 @@ export async function deleteBookingLink(request: Request, id: string) {
     assertSameOrigin(request); const { user } = await requireSession(request);
     const deleted = await query('DELETE FROM booking_links WHERE id=$1 AND user_id=$2 RETURNING id', [id, user.id]);
     if (!deleted.length) throw new AppError('Link de agendamento não encontrado.', 404);
+    forgetSlots(id);
     return json({ ok: true });
   } catch (error) { return failure(error, request); }
 }
@@ -106,6 +108,7 @@ export async function book(request: Request, token: string) {
       throw error instanceof AppError && error.status === 403 ? new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503) : error;
     }
     await recordAttempt(linkKey, DAY_MS); await recordAttempt(emailKey, DAY_MS);
+    forgetSlots(row.id);
     return json({ date: slot.date, start: slot.start, end: slot.end }, 201);
   } catch (error) { return failure(error, request); }
 }
