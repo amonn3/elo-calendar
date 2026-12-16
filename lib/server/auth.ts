@@ -40,6 +40,8 @@ export async function assertBelow(key: string, maximum: number) {
 export async function limit(key: string, maximum: number) {
   if (await recordAttempt(key) > maximum) throw tooMany();
 }
+// Vercel overwrites x-vercel-forwarded-for; never trust a client-supplied x-forwarded-for.
+export function clientIp(request: Request) { return process.env.VERCEL ? request.headers.get('x-vercel-forwarded-for') || 'unknown' : 'local'; }
 export async function authAction(request: Request, action: string) {
   try {
     assertSameOrigin(request);
@@ -53,8 +55,7 @@ export async function authAction(request: Request, action: string) {
     const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
     const password = typeof data.password === 'string' ? data.password : '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || password.length < 12 || password.length > 128) throw new AppError('Informe um e-mail válido e uma senha com 12 a 128 caracteres.');
-    // Vercel overwrites x-vercel-forwarded-for; never trust a client-supplied x-forwarded-for.
-    const ip = process.env.VERCEL ? request.headers.get('x-vercel-forwarded-for') || 'unknown' : 'local';
+    const ip = clientIp(request);
     await limit(`ip:${ip}`, 30); await limit(`email:${email}`, 8);
     let user: User;
     if (action === 'register') {
