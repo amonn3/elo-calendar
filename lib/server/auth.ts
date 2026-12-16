@@ -18,11 +18,23 @@ export async function requireSession(request: Request) {
   if (!session) throw new AppError('Entre na sua conta para continuar.', 401);
   return session;
 }
-export async function limit(key: string, maximum: number) {
+const LIMIT_WINDOW = 15 * 60_000;
+const tooMany = () => new AppError('Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.', 429);
+// Counters live in rate_limits under a hashed key and reset when their window ends.
+export async function recordAttempt(key: string, windowMs = LIMIT_WINDOW) {
   const now = Date.now(); const hashed = digest(key);
   await query('DELETE FROM rate_limits WHERE key = $1 AND expires_at <= $2', [hashed, now]);
-  const [row] = await query<{ attempts: number }>('INSERT INTO rate_limits (key, attempts, expires_at) VALUES ($1, 1, $2) ON CONFLICT(key) DO UPDATE SET attempts = rate_limits.attempts + 1 RETURNING attempts', [hashed, now + 15 * 60_000]);
-  if (Number(row.attempts) > maximum) throw new AppError('Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.', 429);
+  const [row] = await query<{ attempts: number }>('INSERT INTO rate_limits (key, attempts, expires_at) VALUES ($1, 1, $2) ON CONFLICT(key) DO UPDATE SET attempts = rate_limits.attempts + 1 RETURNING attempts', [hashed, now + windowMs]);
+  return Number(row.attempts);
+}
+export async function attemptsOf(key: string) {
+  const [row] = await query<{ attempts: number }>('SELECT attempts FROM rate_limits WHERE key = $1 AND expires_at > $2', [digest(key), Date.now()]);
+  return row ? Number(row.attempts) : 0;
+}
+export async function clearAttempts(key: string) { await query('DELETE FROM rate_limits WHERE key = $1', [digest(key)]); }
+// Counts every call, successful or not: use it for volume limits such as requests per IP.
+export async function limit(key: string, maximum: number) {
+  if (await recordAttempt(key) > maximum) throw tooMany();
 }
 export async function authAction(request: Request, action: string) {
   try {
