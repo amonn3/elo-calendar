@@ -14,10 +14,7 @@ jobs:
     timeout-minutes: 20
     # The Production environment only accepts the main branch, so its secrets never reach another branch.
     environment: Production
-    env:
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    # Secrets are passed only to the steps that call Vercel, so dependency install scripts and tests never see them.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -27,6 +24,10 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Require Vercel configuration
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           test -n "$VERCEL_TOKEN" || { echo 'Configure VERCEL_TOKEN in repository secrets.'; exit 1; }
           test -n "$VERCEL_ORG_ID" || { echo 'Configure VERCEL_ORG_ID in repository secrets.'; exit 1; }
@@ -34,6 +35,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Download production environment
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: npx --yes vercel@65.2.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
       # Secret-type variables (TOKEN_ENCRYPTION_KEY, OAuth credentials) are never pulled, so only the values the migration needs are checked here.
       - name: Require database configuration
@@ -42,8 +47,16 @@ jobs:
       - name: Apply database schema
         run: NODE_ENV=production node --env-file=.vercel/.env.production.local --experimental-strip-types scripts/migrate.ts
       - name: Build production
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: npx --yes vercel@65.2.0 build --prod --token="$VERCEL_TOKEN"
       - name: Deploy production
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           deployment_url=$(npx --yes vercel@65.2.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "Deployment: $deployment_url" >> "$GITHUB_STEP_SUMMARY"
