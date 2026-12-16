@@ -4,6 +4,7 @@ import { digest, hashPassword, randomToken, verifyPassword } from './crypto.ts';
 import { query } from './database.ts';
 const SESSION_AGE = 7 * 24 * 60 * 60 * 1000;
 const LOGIN_FAILURES = 8;
+const REGISTRATIONS_PER_HOUR = 10;
 export const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-elo-session' : 'elo-session';
 export type User = { id: string; email: string; name: string };
 export function cookieValue(header: string | null, name: string) { return (header || '').split(';').map(v => v.trim()).find(v => v.startsWith(`${name}=`))?.slice(name.length + 1) || ''; }
@@ -60,6 +61,8 @@ export async function authAction(request: Request, action: string) {
     await limit(`ip:${ip}`, 30);
     let user: User;
     if (action === 'register') {
+      // Accounts are created rarely; a low hourly cap per IP keeps scripted sign-ups and email probing slow.
+      await limit(`register:${ip}`, REGISTRATIONS_PER_HOUR, 60 * 60_000);
       const name = typeof data.name === 'string' ? data.name.trim() : '';
       if (name.length < 2 || name.length > 80) throw new AppError('Informe seu nome (2 a 80 caracteres).');
       const passwordHash = await hashPassword(password);
