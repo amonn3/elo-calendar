@@ -78,25 +78,16 @@ Referência: [Criar um app OAuth](https://developer.calendly.com/docs/authentica
 
 ## 5. Vercel
 
-### Ambiente de produção configurado
+### Ambiente de produção
 
-- URL: https://elo-calendar.vercel.app
-- Dashboard: https://vercel.com/amons-projects-84315a95/elo-calendar
-- Projeto: `elo-calendar` (`prj_whaghFshIkidJuWgQUMjlQigvDrL`).
-- Equipe: Amon's projects (`team_FktXqk96Xa88M1jKOx78ACyN`).
-- Runtime: Next.js com Node.js 24.x.
-- Banco: Neon PostgreSQL `elo-calendar-db`, plano Free (`free_v3`), região `iad1`, conectado ao ambiente Production.
-- Esquema de usuários, sessões e conexões aplicado ao PostgreSQL.
-- `APP_URL`, `DATABASE_URL` e `TOKEN_ENCRYPTION_KEY` cadastradas na Vercel; a chave é um Secret.
-- Repositório `amonn3/elo-calendar` conectado pelo GitHub App da Vercel, com `main` como Production Branch e sem Ignored Build Step.
+- URL pública: https://elo-calendar.vercel.app
+- Runtime: Next.js com Node.js 24.x e banco PostgreSQL (Neon) conectado ao ambiente Production.
+- `APP_URL`, `DATABASE_URL` e `TOKEN_ENCRYPTION_KEY` ficam cadastradas na Vercel; a chave é um Secret.
+- O repositório está conectado pelo GitHub App da Vercel apenas para previews; produção sai do workflow de deploy.
 
-A primeira publicação chegou a `READY`. Cadastro, login, API protegida, agenda vazia e revogação da sessão foram verificados por HTTP na produção; o usuário temporário de QA foi removido. Credenciais Google/Microsoft ainda precisam ser cadastradas para habilitar as agendas.
+IDs de projeto, equipe e banco não ficam neste documento porque o repositório é público: consulte-os no dashboard da Vercel ou com `vercel project ls`.
 
-O GitHub App da Vercel precisa manter acesso ao repositório privado. Se o vínculo deixar de encontrar o repositório, confira a autorização em https://github.com/apps/vercel/installations/new.
-
-O destino deste app é o projeto **elo-calendar**, no escopo **amons-projects-84315a95** (equipe Amon's projects, `team_FktXqk96Xa88M1jKOx78ACyN`). Use a sessão já autenticada da CLI Vercel. O projeto `vamo-radar` é apenas referência e não deve ser modificado nem ter seu ID copiado.
-
-Configure **Next.js**, Node.js **24.x**, instalação `npm ci`, build `npm run build` e diretório de saída automático do Next.js. Este app tem rotas de servidor e não usa a saída estática `dist` do vamo-radar.
+Configure **Next.js**, Node.js **24.x**, instalação `npm ci`, build `npm run build` e diretório de saída automático do Next.js. Este app tem rotas de servidor e não usa saída estática.
 
 ### Deploy automático em cada merge na main
 
