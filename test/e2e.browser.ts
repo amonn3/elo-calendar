@@ -58,11 +58,19 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   // Language: the select saves a cookie like the theme, survives a reload, and API errors follow it.
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Sign in to your account to continue.');
   await screenshot('login-english');
-  await evaluate("const s=document.querySelector('.language-select select');s.value='pt';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  // The language menu is drawn by elo: open it, check it lists every language with English selected, then pick one.
+  await evaluate("document.querySelector('.language-select-trigger').click()");await waitFor("document.querySelectorAll('.language-menu [role=option]').length===3 && document.querySelector('.language-menu [aria-selected=true]').lang==='en'");
+  await new Promise(r=>setTimeout(r,250));await screenshot('language-menu');
+  await evaluate("document.querySelector('.language-menu [lang=pt]').click()");
   await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Entrar') && document.documentElement.lang==='pt-BR'");
-  await send('Page.reload');await waitFor("document.querySelector('.language-select select')?.value==='pt' && document.documentElement.lang==='pt-BR'");
+  await send('Page.reload');await waitFor("document.querySelector('.language-select-trigger')?.textContent==='Português' && !document.querySelector('.language-menu') && document.documentElement.lang==='pt-BR'");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Entre na sua conta para continuar.');
-  await evaluate("const s=document.querySelector('.language-select select');s.value='es';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  // Keyboard: arrows move through the menu and Enter picks the highlighted language.
+  await evaluate("document.querySelector('.language-select-trigger').focus()");
+  const key=async(name:string,code=name)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key:name,code});await send('Input.dispatchKeyEvent',{type:'keyUp',key:name,code});};
+  await key('ArrowDown');await waitFor("document.activeElement?.lang==='pt'");
+  await key('ArrowDown');await waitFor("document.activeElement?.lang==='es'");
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
   await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Crear cuenta') && document.documentElement.lang==='es-ES'");
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await screenshot('login-mobile-dark');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true);
