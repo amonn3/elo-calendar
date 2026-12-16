@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { localeCookie, negotiateLocale, parseLocale, requestLocale } from '../lib/i18n.ts';
+import { DEFAULT_LOCALE, localeCookie, parseLocale, requestLocale, resolveLocale } from '../lib/i18n.ts';
 import { messages } from '../lib/messages/index.ts';
 import { SERVER_MESSAGE_SOURCES, translateServerMessage } from '../lib/messages/server.ts';
 import { parseReport } from '../lib/report-parser.ts';
@@ -13,18 +13,23 @@ test('only pt, en and es are accepted as saved languages',()=>{
 test('language cookie is site-wide and lasts one year, like the theme',()=>{
  assert.equal(localeCookie('es'),'elo-locale=es; Path=/; Max-Age=31536000; SameSite=Lax');
 });
-test('without a saved choice, the browser language decides, falling back to Portuguese',()=>{
- assert.equal(negotiateLocale('en-US,en;q=0.9'),'en');
- assert.equal(negotiateLocale('fr-FR,fr;q=0.9,es;q=0.8,en;q=0.7'),'es');
- assert.equal(negotiateLocale('en;q=0.4,pt-BR;q=0.9'),'pt');
- assert.equal(negotiateLocale('es;q=0,en;q=0.1'),'en');
- assert.equal(negotiateLocale('de-DE'),'pt');assert.equal(negotiateLocale(''),'pt');assert.equal(negotiateLocale(null),'pt');
+test('English is the default language',()=>{
+ assert.equal(DEFAULT_LOCALE,'en');
+ assert.equal(resolveLocale(undefined),'en');assert.equal(resolveLocale(null),'en');assert.equal(resolveLocale(''),'en');assert.equal(resolveLocale('xx'),'en');
 });
-test('a saved language wins over the browser language',()=>{
- const request=(cookie:string)=>({headers:new Headers({cookie,'accept-language':'es-ES'})});
- assert.equal(requestLocale(request('elo-session=x; elo-locale=en')),'en');
- assert.equal(requestLocale(request('elo-locale=xx')),'es');
- assert.equal(requestLocale(request('')),'es');
+test('only a language saved in the select changes the default',()=>{
+ assert.equal(resolveLocale('pt'),'pt');assert.equal(resolveLocale('es'),'es');assert.equal(resolveLocale('en'),'en');
+});
+test('the browser language is ignored: without a saved choice requests are in English',()=>{
+ const request=(cookie:string,acceptLanguage:string)=>({headers:new Headers({cookie,'accept-language':acceptLanguage})});
+ assert.equal(requestLocale(request('','pt-BR,pt;q=0.9')),'en');
+ assert.equal(requestLocale(request('elo-session=x','es-ES')),'en');
+ assert.equal(requestLocale(request('elo-locale=xx','pt-BR')),'en');
+});
+test('a saved language wins over the default',()=>{
+ const request=(cookie:string)=>({headers:new Headers({cookie,'accept-language':'en-US'})});
+ assert.equal(requestLocale(request('elo-session=x; elo-locale=pt')),'pt');
+ assert.equal(requestLocale(request('elo-locale=es')),'es');
 });
 // Same keys, same array lengths and same function arity in every language, so no screen falls back to undefined.
 function shape(value:unknown):unknown{
