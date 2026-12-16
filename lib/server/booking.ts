@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { defangLinks } from '../booking-text.ts';
 import { zonedClock } from '../calendar.ts';
 import { freeSlots, parseShareOptions, slotRange, type ShareOptions, type Slot } from '../free-slots.ts';
 import { DEFAULT_LOCALE, type Locale, requestLocale } from '../i18n.ts';
@@ -82,8 +83,8 @@ export async function book(request: Request, token: string) {
     await limit(`booking:${clientIp(request)}`, 20);
     const row = await linkByToken(token); if (!row) throw new AppError('Link de agendamento não encontrado.', 404);
     const data = await body(request);
-    const name = typeof data.name === 'string' ? data.name.replace(/\s+/g, ' ').trim() : ''; const email = typeof data.email === 'string' ? data.email.trim() : '';
-    const note = typeof data.note === 'string' ? data.note.trim() : '';
+    const name = typeof data.name === 'string' ? defangLinks(data.name.replace(/\s+/g, ' ').trim()) : ''; const email = typeof data.email === 'string' ? data.email.trim() : '';
+    const note = typeof data.note === 'string' ? defangLinks(data.note.trim()) : '';
     if (name.length < 2 || name.length > 80 || email.length > 254 || !EMAIL.test(email) || note.length > 1000) throw new AppError('Informe seu nome e um e-mail válido.');
     const linkKey = `booking-link:${row.id}`;
     if (await attemptsOf(linkKey) >= BOOKINGS_PER_LINK_PER_DAY) throw new AppError(LINK_FULL, 429);
