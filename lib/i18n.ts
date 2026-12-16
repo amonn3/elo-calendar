@@ -1,5 +1,6 @@
 export type Locale='pt'|'en'|'es';
-export const LOCALES:readonly Locale[]=['pt','en','es'];
+// English leads the list because it is the default.
+export const LOCALES:readonly Locale[]=['en','pt','es'];
 // English is the default for everyone; only a choice made in the language select changes it.
 export const DEFAULT_LOCALE:Locale='en';
 export const LOCALE_COOKIE='elo-locale';
