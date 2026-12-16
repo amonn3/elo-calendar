@@ -63,10 +63,13 @@ async function openSlots(row: LinkRow): Promise<Slot[]> {
   catch { throw new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503); }
   return freeSlots(events, options, now);
 }
-export type PublicBooking = { status: 'ok'; title: string; owner: string; duration: number; slots: Slot[] } | { status: 'gone' } | { status: 'error' };
+export type PublicBooking = { status: 'ok'; title: string; owner: string; duration: number; slots: Slot[] } | { status: 'gone' } | { status: 'error' } | { status: 'limited' };
+export const PAGE_VIEWS_PER_IP = 60;
 // Used by the server-rendered public page.
 // Visits read the slots from the short cache; only a miss reads the owner's calendars.
-export async function publicBooking(token: string): Promise<PublicBooking> {
+export async function publicBooking(token: string, ip = 'local'): Promise<PublicBooking> {
+  // Unauthenticated visits are limited per IP, like bookings, so the page cannot be hammered.
+  try { await limit(`booking-page:${ip}`, PAGE_VIEWS_PER_IP); } catch { return { status: 'limited' }; }
   const row = await linkByToken(token); if (!row) return { status: 'gone' };
   try {
     let slots = cachedSlots(row.id);
