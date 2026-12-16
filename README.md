@@ -33,6 +33,8 @@ It focuses on a clear view of your time, with **day, week, month, and agenda** v
 - **Share your free time.** "Share free time" creates a link that offers only the slots that are free in *every* calendar elo reads, inside the day and hour window you choose (with an optional weekdays-only filter):
   - **elo link** (always available): a public `/agendar/<token>` page that shows only free slots, never event titles. The owner picks which writable calendar receives the bookings. Free time is recalculated on every visit and rechecked before each booking, and links can be copied again or turned off later.
   - **Calendly** (when configured): elo creates a one-off Calendly event type offering exactly those slots. Calendly cannot receive busy times from other apps, so this link is a snapshot of free time when it is created, and the booking goes to the calendar configured in Calendly. If Calendly refuses, the modal offers to create an elo link with the same options.
+  - The public page keeps each link's free slots for up to a minute and limits visits per IP, so repeated visits do not re-read your calendars every time; a booking always re-checks every calendar before writing.
+  - Public bookings are protected against abuse: at most 2 bookings per booker email and 20 per link each day, a per-IP limit, and links in the booker's name or message are neutralized before they reach your calendar.
   - Clearing a date in the share modal (for example with Backspace) keeps the form open; leaving the field empty puts it back on today.
 - **Light and dark themes.** Your theme preference is saved in your browser when storage is available.
 - **English, Portuguese, and Spanish.** A language menu, drawn in elo's own style and usable with the keyboard, sits next to the theme switch on the login, calendar and booking screens. elo opens in English for everyone, whatever the browser language; it only switches when someone picks another language in the selector. The choice is saved in a cookie, like the theme. Server error messages and the privacy policy follow the same choice. Meeting reports are still read in their Portuguese format (`Relatório`, `Seg 13/11`, `09h30–10h`).
@@ -120,7 +122,7 @@ npm run db:migrate
 
 Production requires PostgreSQL; the development SQLite file is not used on Vercel. `.env.local`, `.data/`, and `.vercel/` are excluded from version control.
 
-The [CI template](docs/workflows/ci.yml) is a reference file, not an active workflow. Production deploys run through GitHub Actions; Vercel's Git integration only builds pull request previews.
+[Checks](.github/workflows/checks.yml) run tests, typecheck, lint and a dependency audit on every pull request. Production deploys run through GitHub Actions; Vercel's Git integration only builds pull request previews.
 
 ## Known limitations
 
@@ -140,7 +142,7 @@ The setup guide is currently in Portuguese.
 | --- | --- |
 | [Setup and deployment](docs/SETUP.md) | Local accounts, PostgreSQL, OAuth, and Vercel configuration |
 | [Environment example](.env.example) | Local configuration and provider variables |
-| [CI template](docs/workflows/ci.yml) | Reference validation workflow |
+| [Checks](.github/workflows/checks.yml) | Validation required before merging into `main` |
 | [Deploy workflow](.github/workflows/deploy.yml) | Migrates the database and deploys `main` to Vercel |
 | [Privacy policy](https://elo-calendar.vercel.app/privacidade) | How the app handles account and calendar data |
 

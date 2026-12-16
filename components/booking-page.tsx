@@ -25,7 +25,7 @@ export function BookingPage({token,data}:{token:string;data:PublicBooking}){
  }
  return <main className="booking-page"><header className="booking-header"><div className="brand"><span className="brand-mark"><Link2 size={22}/></span><span>elo<span className="brand-period">.</span></span></div><div className="login-theme"><LanguageSelect/><ThemeSwitch/></div></header>
   <section className="booking-card">
-   {data.status!=='ok'?<><div className="modal-icon purple"><CalendarDays size={23}/></div><p className="booking-message" role="alert">{data.status==='gone'?t.gone:t.error}</p></>
+   {data.status!=='ok'?<><div className="modal-icon purple"><CalendarDays size={23}/></div><p className="booking-message" role="alert">{data.status==='gone'?t.gone:data.status==='limited'?t.limited:t.error}</p></>
    :done?<><div className="modal-icon purple"><Check size={23}/></div><h1>{t.doneTitle}</h1><p className="booking-message" role="status">{t.done(t.selected(longDate(done.date),done.start,done.end))}</p></>
    :<><div className="eyebrow">{data.owner.toUpperCase()}</div><h1>{data.title}</h1><p className="booking-intro">{t.intro(data.owner,data.duration)}</p><p className="booking-zone"><Globe2 size={13}/> {t.timezone}</p>
     {!selected?(slots.length?<div className="booking-days" aria-label={t.pick}>{days.map(day=><section key={day}><h2>{longDate(day)}</h2><div className="booking-slots">{slots.filter(s=>s.date===day).map(s=><button type="button" key={s.start} onClick={()=>{setSelected(s);setError('');}}>{s.start}</button>)}</div></section>)}</div>:<p className="booking-message">{t.noSlots}</p>)

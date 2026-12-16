@@ -26,7 +26,8 @@ test('login rejects bad credentials and normalizes email, without creating anoth
   assert.equal((await authAction(request({ ...payload, password: 'the-wrong-password' }), 'login')).status, 401);
   const response = await authAction(request({ ...payload, email: ' PERSON@EXAMPLE.COM ' }), 'login'); assert.equal(response.status, 200);
   assert.ok(await getSession(response.headers.get('set-cookie')));
-  assert.equal((await authAction(request(payload), 'register')).status, 409);
+  // Signing up again with the right password just signs in; it never creates a second account.
+  assert.equal((await authAction(request(payload), 'register')).status, 200);
   assert.equal((await query('SELECT id FROM users')).length, 1);
 });
 test('CSRF, weak passwords, forged cookies, and expired sessions are rejected', async () => {
@@ -46,4 +47,47 @@ test('repeated credential failures are rate limited', async () => {
   const data={email:'nonexistent@example.com',password:'incorrect-password'};
   for(let i=0;i<8;i++)assert.equal((await authAction(request(data),'login')).status,401);
   assert.equal((await authAction(request(data),'login')).status,429);
+});
+test('wrong passwords from another IP cannot lock the owner out', async () => {
+  const from = (ip: string, data: unknown) => new Request(`${process.env.APP_URL}/api/auth/login`, { method: 'POST', headers: { origin: process.env.APP_URL!, 'Content-Type': 'application/json', 'x-vercel-forwarded-for': ip }, body: JSON.stringify(data) });
+  process.env.VERCEL = '1';
+  try {
+    const wrong = { email: payload.email, password: 'an-attackers-guess' };
+    for (let i = 0; i < 8; i++) assert.equal((await authAction(from('203.0.113.7', wrong), 'login')).status, 401);
+    assert.equal((await authAction(from('203.0.113.7', wrong), 'login')).status, 429);
+    assert.equal((await authAction(from('198.51.100.20', payload), 'login')).status, 200);
+  } finally { delete process.env.VERCEL; }
+});
+test('a successful login resets the failure count, and successes never count', async () => {
+  const data = { email: payload.email, password: payload.password };
+  for (let i = 0; i < 10; i++) assert.equal((await authAction(request(data), 'login')).status, 200);
+  await query('DELETE FROM rate_limits');
+  for (let i = 0; i < 7; i++) assert.equal((await authAction(request({ ...data, password: 'the-wrong-password' }), 'login')).status, 401);
+  assert.equal((await authAction(request(data), 'login')).status, 200);
+  for (let i = 0; i < 7; i++) assert.equal((await authAction(request({ ...data, password: 'the-wrong-password' }), 'login')).status, 401);
+  assert.equal((await authAction(request(data), 'login')).status, 200);
+});
+test('sign-up does not reveal whether an email has an account', async () => {
+  await query('DELETE FROM rate_limits');
+  const taken = await authAction(request({ ...payload, password: 'some-other-password' }), 'register');
+  const invalid = await authAction(request({ ...payload, email: 'not-an-email' }), 'register');
+  assert.equal(taken.status, 400); assert.equal(invalid.status, 400);
+  assert.equal(taken.headers.get('set-cookie'), null);
+  assert.doesNotMatch((await taken.json()).error, /exists|existe|this email|este e-mail/i);
+  assert.equal((await query('SELECT id FROM users')).length, 1);
+});
+test('sign-up attempts on an existing email count as failed logins', async () => {
+  await query('DELETE FROM rate_limits');
+  for (let i = 0; i < 8; i++) assert.equal((await authAction(request({ ...payload, password: `guess-number-${i}-x` }), 'register')).status, 400);
+  assert.equal((await authAction(request({ ...payload, password: 'one-more-guess-x' }), 'register')).status, 429);
+  assert.equal((await authAction(request({ email: payload.email, password: 'one-more-guess-x' }), 'login')).status, 429);
+});
+test('sign-ups are capped per IP per hour', async () => {
+  const from = (data: unknown) => new Request(`${process.env.APP_URL}/api/auth/register`, { method: 'POST', headers: { origin: process.env.APP_URL!, 'Content-Type': 'application/json', 'x-vercel-forwarded-for': '192.0.2.44' }, body: JSON.stringify(data) });
+  process.env.VERCEL = '1';
+  try {
+    for (let i = 0; i < 10; i++) assert.equal((await authAction(from({ ...payload, email: `new-${i}@example.com` }), 'register')).status, 201);
+    const blocked = await authAction(from({ ...payload, email: 'new-11@example.com' }), 'register');
+    assert.equal(blocked.status, 429); assert.doesNotMatch((await blocked.json()).error, /15/);
+  } finally { delete process.env.VERCEL; }
 });
