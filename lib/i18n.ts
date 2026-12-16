@@ -21,7 +21,8 @@ export function cookieValue(cookieHeader:string|null|undefined,name:string){
  for(const part of (cookieHeader||'').split(';')){const [key,...value]=part.trim().split('=');if(key===name)return value.join('=');}
  return undefined;
 }
-// A saved choice wins over the browser language.
+// The saved choice from the language select, or English when there is none. The browser language is not consulted.
+export function resolveLocale(saved:string|null|undefined):Locale{return parseLocale(saved)??DEFAULT_LOCALE;}
 export function requestLocale(request:Pick<Request,'headers'>):Locale{
- return parseLocale(cookieValue(request.headers.get('cookie'),LOCALE_COOKIE))??negotiateLocale(request.headers.get('accept-language'));
+ return resolveLocale(cookieValue(request.headers.get('cookie'),LOCALE_COOKIE));
 }
