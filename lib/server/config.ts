@@ -1,4 +1,4 @@
-import { requestLocale } from '../i18n.ts';
+import { DEFAULT_LOCALE, requestLocale } from '../i18n.ts';
 import { translateServerMessage } from '../messages/server.ts';
 export class AppError extends Error {
   status: number;
@@ -18,9 +18,9 @@ export function assertSameOrigin(request: Request) {
 export function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
-// The request picks the language of the error message: the saved elo-locale cookie, then Accept-Language.
+// The request picks the language of the error message: the saved elo-locale cookie, otherwise English.
 export function failure(error: unknown, request?: Request) {
-  const locale = request ? requestLocale(request) : 'pt';
+  const locale = request ? requestLocale(request) : DEFAULT_LOCALE;
   if (error instanceof AppError) return json({ error: translateServerMessage(error.message, locale) }, error.status);
   // Do not log database URLs, OAuth responses, passwords, or provider tokens.
   console.error('elo_request_failed', error instanceof Error ? error.name : 'UnknownError');

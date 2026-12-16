@@ -22,7 +22,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   ws.addEventListener('message',event=>{const message=JSON.parse(String(event.data));if(message.id){const call=pending.get(message.id);if(call){pending.delete(message.id);if(message.error)call.reject(new Error(message.error.message));else call.resolve(message.result);}}});
   const send=(method:string,params:Record<string,unknown>={},page=true):Promise<CdpResult>=>new Promise((resolve,reject)=>{const id=++sequence;pending.set(id,{resolve,reject});ws!.send(JSON.stringify({id,method,params,...(page&&sessionId?{sessionId}:{})}));});
   const target=await send('Target.createTarget',{url:'about:blank'},false);sessionId=(await send('Target.attachToTarget',{targetId:target.targetId,flatten:true},false)).sessionId??'';
-  await send('Page.enable');await send('Runtime.enable');
+  await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
   const evaluate=async(expression:string)=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result?.value;};
   const waitFor=async(expression:string)=>{const deadline=Date.now()+25000;while(Date.now()<deadline){if(await evaluate(`Boolean(${expression})`))return;await new Promise(r=>setTimeout(r,100));}throw new Error(`Browser condition timed out: ${expression}`);};
   mkdirSync('outputs',{recursive:true});
@@ -30,9 +30,11 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   // Without a saved cookie the page follows the system theme; pin it to light so the toggle below always turns dark.
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
-  await send('Page.navigate',{url:`${base}/login`});await waitFor("document.querySelector('#email') && document.querySelector('.login-tabs')");
+  // A Portuguese browser still gets English: only the language select changes it.
+  await send('Network.setExtraHTTPHeaders',{headers:{'Accept-Language':'pt-BR,pt;q=0.9'}});
+  await send('Page.navigate',{url:`${base}/login`});await waitFor("document.querySelector('#email') && document.querySelector('.login-tabs') && document.documentElement.lang==='en-US'");
   await screenshot('login-light');
-  await evaluate("[...document.querySelectorAll('.login-tabs button')].find(b=>b.textContent==='Criar conta').click()");await waitFor("document.querySelector('#name')");
+  await evaluate("[...document.querySelectorAll('.login-tabs button')].find(b=>b.textContent==='Create account').click()");await waitFor("document.querySelector('#name')");
   testEmail=`browser-${randomUUID()}@example.invalid`;
   const password=randomUUID()+randomUUID();
   await evaluate(`document.querySelector('#name').value='Browser QA';document.querySelector('#email').value=${JSON.stringify(testEmail)};document.querySelector('#password').value=${JSON.stringify(password)};document.querySelector('form').requestSubmit()`);
@@ -40,15 +42,16 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   assert.equal(await evaluate("document.querySelectorAll('.event').length"),0);
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-card') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
-  await evaluate("document.querySelector('[aria-label=\"Seu perfil\"]').click()");await waitFor("document.querySelector('.profile-email')");
-  await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent.includes('Sair da minha conta')).click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
+  await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
+  await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent.includes('Sign out of my account')).click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
   const protectedResponse=await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)");assert.equal(protectedResponse,401);
   // Language: the select saves a cookie like the theme, survives a reload, and API errors follow it.
-  await evaluate("const s=document.querySelector('.language-select select');s.value='en';s.dispatchEvent(new Event('change',{bubbles:true}))");
-  await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Sign in') && document.documentElement.lang==='en-US'");
-  await send('Page.reload');await waitFor("document.querySelector('.language-select select')?.value==='en' && document.documentElement.lang==='en-US' && document.title.startsWith('elo — Your time')");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Sign in to your account to continue.');
   await screenshot('login-english');
+  await evaluate("const s=document.querySelector('.language-select select');s.value='pt';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Entrar') && document.documentElement.lang==='pt-BR'");
+  await send('Page.reload');await waitFor("document.querySelector('.language-select select')?.value==='pt' && document.documentElement.lang==='pt-BR'");
+  assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Entre na sua conta para continuar.');
   await evaluate("const s=document.querySelector('.language-select select');s.value='es';s.dispatchEvent(new Event('change',{bubbles:true}))");
   await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Crear cuenta') && document.documentElement.lang==='es-ES'");
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await screenshot('login-mobile-dark');

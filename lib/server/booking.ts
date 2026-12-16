@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { zonedClock } from '../calendar.ts';
 import { freeSlots, parseShareOptions, slotRange, type ShareOptions, type Slot } from '../free-slots.ts';
-import { type Locale, requestLocale } from '../i18n.ts';
+import { DEFAULT_LOCALE, type Locale, requestLocale } from '../i18n.ts';
 import { messages } from '../messages/index.ts';
 import { limit, requireSession } from './auth.ts';
 import { busyEvents } from './busy.ts';
@@ -86,7 +86,7 @@ export async function book(request: Request, token: string) {
     const locked = await query('INSERT INTO booking_locks (user_id,event_date,start_time,expires_at) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING user_id', [row.user_id, slot.date, slot.start, Date.now() + LOCK_MS]);
     if (!locked.length) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
     // The event is written in the owner's language, chosen when the link was created.
-    const t = messages[(row.locale as Locale) in messages ? row.locale as Locale : 'pt'].booking;
+    const t = messages[(row.locale as Locale) in messages ? row.locale as Locale : DEFAULT_LOCALE].booking;
     try {
       await createEvent(row.user_id, { id: '', accountId: row.account_id, title: t.eventTitle(row.title, name), date: slot.date, start: slot.start, end: slot.end, location: '', description: t.eventDescription(name, email, note) });
     } catch (error) {
