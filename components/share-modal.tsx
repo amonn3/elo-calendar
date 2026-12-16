@@ -60,7 +60,7 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
         <div className="share-row"><label>{t.workStart}<input type="time" required step={900} value={form.workStart} onChange={e => set('workStart', e.target.value)}/></label>
           <label>{t.workEnd}<input type="time" required step={900} value={form.workEnd} onChange={e => set('workEnd', e.target.value)}/></label>
           <label className="check-row"><input type="checkbox" checked={form.weekdaysOnly} onChange={e => set('weekdaysOnly', e.target.checked)}/> {t.weekdaysOnly}</label></div>
-        {mode === 'elo' ? (writable.length ? <label>{t.destination}<select value={form.accountId} onChange={e => set('accountId', e.target.value)}>{writable.map(a => <option key={a.id} value={a.id}>{a.name} — {a.email}</option>)}</select></label> : <p className="form-error">{t.noWritable}</p>)
+        {mode === 'elo' ? (writable.length ? <label>{t.destination}<Select label={t.destination} value={form.accountId} onChange={id => set('accountId', id)} options={writable.map(a => ({ value: a.id, label: `${a.name} — ${a.email}` }))}/></label> : <p className="form-error">{t.noWritable}</p>)
           : <p className="share-hint">{t.calendlyDestination}</p>}
       </fieldset>}
       {mode === 'elo' && <div className="demo-note"><ShieldCheck size={16}/><span>{t.eloIntro}</span></div>}
