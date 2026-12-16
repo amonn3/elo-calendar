@@ -78,7 +78,7 @@ export const es:Messages={
  },
  booking:{
   intro:(owner:string,duration:number)=>`Elige un horario libre para hablar con ${owner}. Cada reunión dura ${duration} minutos.`,timezone:'Horarios en la hora de Brasilia (GMT−3).',
-  noSlots:'No hay horarios libres en este enlace por ahora.',gone:'Este enlace de reserva no existe o ya terminó.',error:'No se pudieron cargar los horarios ahora. Inténtalo de nuevo en unos instantes.',
+  noSlots:'No hay horarios libres en este enlace por ahora.',limited:'Demasiadas visitas a este enlace en poco tiempo. Espera unos minutos y recarga la página.',gone:'Este enlace de reserva no existe o ya terminó.',error:'No se pudieron cargar los horarios ahora. Inténtalo de nuevo en unos instantes.',
   pick:'Elige un horario',name:'Tu nombre',email:'Tu correo',note:'Mensaje',optional:'opcional',notePlaceholder:'¿Algo que ayude a preparar la reunión?',confirm:'Confirmar horario',confirming:'Confirmando…',
   selected:(date:string,start:string,end:string)=>`${date}, de ${start} a ${end}`,doneTitle:'Horario confirmado.',done:(date:string)=>`Todo listo para el ${date}. El compromiso ya está en la agenda.`,change:'Cambiar horario',failed:'No se pudo confirmar. Inténtalo de nuevo.',poweredBy:'Reservado con elo',
   eventTitle:(title:string,name:string)=>`${title} — ${name}`,eventDescription:(name:string,email:string,note:string)=>`Reservado con un enlace de elo.\nNombre: ${name}\nCorreo: ${email}${note?`\n\n${note}`:''}`,
