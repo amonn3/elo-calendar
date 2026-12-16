@@ -124,3 +124,29 @@ test('shifting a cleared date does not throw, so the share form survives Backspa
  assert.equal(shiftDateKey('2026-12-16',30),'2027-01-15');assert.equal(shiftDateKey('2026-12-31',1),'2027-01-01');assert.equal(shiftDateKey('2026-03-01',-1),'2026-02-28');
  assert.doesNotThrow(()=>shiftDateKey('',30));assert.equal(shiftDateKey('',30),'');assert.equal(shiftDateKey('2026-02-30',1),'');
 });
+test('booking text cannot carry clickable links into the owner calendar',async()=>{
+ const { defangLinks } = await import('../lib/booking-text.ts');
+ assert.equal(defangLinks('veja https://evil.example/login?x=1 agora'),'veja [link] agora');
+ assert.equal(defangLinks('acesse www.evil.example/pagamento'),'acesse [link]');
+ assert.equal(defangLinks('ou evil.example ou sub.evil.co.uk'),'ou evil[.]example ou sub[.]evil[.]co[.]uk');
+ assert.equal(defangLinks('javascript://alert(1)'),'[link]');
+ assert.equal(defangLinks('Reunião às 10h, 3.5 horas, sobre o projeto.'),'Reunião às 10h, 3.5 horas, sobre o projeto.');
+});
+test('public bookings are capped per booker email and per link, and only written bookings count',async()=>{
+ const { BOOKINGS_PER_EMAIL_PER_DAY, BOOKINGS_PER_LINK_PER_DAY } = await import('../lib/server/booking.ts');
+ await query('DELETE FROM rate_limits');
+ const window={title:'Limites',duration:15,dateFrom:plus(today(),1),dateTo:plus(today(),1),workStart:'08:00',workEnd:'18:00',weekdaysOnly:false,accountId};
+ const created=await (await createBookingLink(req('/api/booking-links',cookie,'POST',window))).json();const capToken=new URL(created.url).pathname.split('/').pop()!;
+ const page=await publicBooking(capToken);assert.equal(page.status,'ok');if(page.status!=='ok')return;
+ const free=[...page.slots];const day=free[0].date;
+ // The per-IP limit (20 per 15 minutes) is not what this test is about, so its counter is cleared between bookings.
+ const attempt=async(email:string,start=free.shift()!.start,note='')=>{await query('DELETE FROM rate_limits WHERE expires_at<$1',[Date.now()+60*60_000]);return book(req(`/api/book/${capToken}`,'','POST',{date:day,start,name:'Guest Person',email,note}),capToken);};
+ // A rejected attempt (slot outside the window) does not use up the email allowance.
+ assert.equal((await attempt('repeat@example.com','07:00')).status,409);
+ for(let i=0;i<BOOKINGS_PER_EMAIL_PER_DAY;i++)assert.equal((await attempt('repeat@example.com',undefined,'veja https://evil.example')).status,201);
+ assert.equal((await attempt('REPEAT@example.com')).status,429);
+ const {events}=await listCustomCalendars(userId,day,plus(day,1));
+ assert.equal(events.some(e=>e.description.includes('https://')),false);assert.equal(events.some(e=>e.description.includes('[link]')),true);
+ for(let i=BOOKINGS_PER_EMAIL_PER_DAY;i<BOOKINGS_PER_LINK_PER_DAY;i++)assert.equal((await attempt(`guest-${i}@example.com`)).status,201);
+ const blocked=await attempt('one-too-many@example.com');assert.equal(blocked.status,429);assert.match((await blocked.json()).error,/limite|limit/);
+});
