@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type CalendarEvent, zonedClock } from '../lib/calendar.ts';
-import { MAX_SPOTS, freeSlots, parseShareOptions, slotRange, toUtc } from '../lib/free-slots.ts';
+import { MAX_SPOTS, freeSlots, isDateKey, parseShareOptions, shiftDateKey, slotRange, toUtc } from '../lib/free-slots.ts';
 import { authAction, getSession } from '../lib/server/auth.ts';
 import { book, createBookingLink, deleteBookingLink, listBookingLinks, publicBooking } from '../lib/server/booking.ts';
 import { calendlyAccessToken, finishCalendly, getCalendly, shareFreeTimes, startCalendly } from '../lib/server/calendly.ts';
@@ -114,4 +114,13 @@ test('Calendly connection uses PKCE, stores encrypted tokens and creates a link 
   assert.equal((await calendlyAccessToken((await getCalendly(userId))!)),'cal-access-2');
   assert.equal((await shareFreeTimes(req('/api/calendly/share',otherCookie,'POST',{title:'Papo',duration:30,dateFrom:day,dateTo:day,workStart:'09:00',workEnd:'11:00'}))).status,409);
  }finally{globalThis.fetch=remoteFetch;}
+});
+
+test('a cleared or impossible date is not a date key',()=>{
+ assert.equal(isDateKey('2026-12-16'),true);assert.equal(isDateKey('2028-02-29'),true);
+ assert.equal(isDateKey(''),false);assert.equal(isDateKey('2026-02-30'),false);assert.equal(isDateKey('2026-13-01'),false);assert.equal(isDateKey('0000-00-00'),false);assert.equal(isDateKey('16/12/2026'),false);
+});
+test('shifting a cleared date does not throw, so the share form survives Backspace',()=>{
+ assert.equal(shiftDateKey('2026-12-16',30),'2027-01-15');assert.equal(shiftDateKey('2026-12-31',1),'2027-01-01');assert.equal(shiftDateKey('2026-03-01',-1),'2026-02-28');
+ assert.doesNotThrow(()=>shiftDateKey('',30));assert.equal(shiftDateKey('',30),'');assert.equal(shiftDateKey('2026-02-30',1),'');
 });
