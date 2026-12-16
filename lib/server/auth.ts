@@ -21,7 +21,7 @@ export async function requireSession(request: Request) {
   return session;
 }
 const LIMIT_WINDOW = 15 * 60_000;
-const tooMany = () => new AppError('Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.', 429);
+const tooMany = (windowMs = LIMIT_WINDOW) => new AppError(windowMs === LIMIT_WINDOW ? 'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.' : 'Muitas tentativas. Aguarde um pouco antes de tentar novamente.', 429);
 // Counters live in rate_limits under a hashed key and reset when their window ends.
 export async function recordAttempt(key: string, windowMs = LIMIT_WINDOW) {
   const now = Date.now(); const hashed = digest(key);
@@ -40,7 +40,7 @@ export async function assertBelow(key: string, maximum: number) {
 }
 // Counts every call, successful or not: use it for volume limits such as requests per IP.
 export async function limit(key: string, maximum: number, windowMs = LIMIT_WINDOW) {
-  if (await recordAttempt(key, windowMs) > maximum) throw tooMany();
+  if (await recordAttempt(key, windowMs) > maximum) throw tooMany(windowMs);
 }
 // Vercel overwrites x-vercel-forwarded-for; never trust a client-supplied x-forwarded-for.
 export function clientIp(request: Request) { return process.env.VERCEL ? request.headers.get('x-vercel-forwarded-for') || 'unknown' : 'local'; }
