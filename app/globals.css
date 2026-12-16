@@ -249,6 +249,7 @@ html{font-size:16px}
 .share-row>label{display:flex;flex-direction:column;gap:8px;font-size:0.875rem;font-weight:500;color:#877793;margin-bottom:17px}
 .share-row input,.share-row .ui-select.field .ui-select-trigger{padding:10px 7px}
 .modal form .check-row,.share-row .check-row{flex-direction:row;align-items:center;gap:8px;padding-bottom:10px}
+.share-row .check-row{white-space:nowrap}
 .check-row input{width:16px;height:16px;accent-color:var(--purple)}
 .share-hint{font-size:0.8125rem;color:var(--secondary);margin:0 0 6px}
 .share-calendly{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--border);border-radius:8px;margin-bottom:16px;font-size:0.875rem;color:var(--secondary)}
