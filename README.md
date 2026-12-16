@@ -120,7 +120,7 @@ npm run db:migrate
 
 Production requires PostgreSQL; the development SQLite file is not used on Vercel. `.env.local`, `.data/`, and `.vercel/` are excluded from version control.
 
-The [CI template](docs/workflows/ci.yml) is a reference file, not an active workflow. Production deploys run through GitHub Actions; Vercel's Git integration only builds pull request previews.
+[Checks](.github/workflows/checks.yml) run tests, typecheck, lint and a dependency audit on every pull request. Production deploys run through GitHub Actions; Vercel's Git integration only builds pull request previews.
 
 ## Known limitations
 
@@ -140,7 +140,7 @@ The setup guide is currently in Portuguese.
 | --- | --- |
 | [Setup and deployment](docs/SETUP.md) | Local accounts, PostgreSQL, OAuth, and Vercel configuration |
 | [Environment example](.env.example) | Local configuration and provider variables |
-| [CI template](docs/workflows/ci.yml) | Reference validation workflow |
+| [Checks](.github/workflows/checks.yml) | Validation required before merging into `main` |
 | [Deploy workflow](.github/workflows/deploy.yml) | Migrates the database and deploys `main` to Vercel |
 | [Privacy policy](https://elo-calendar.vercel.app/privacidade) | How the app handles account and calendar data |
 

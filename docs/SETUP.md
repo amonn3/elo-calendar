@@ -134,7 +134,7 @@ Se as consultas de identidade falharem por bloqueio de rede do ambiente, o vínc
 
 Antes do primeiro uso, aplique o esquema no banco de produção. As credenciais Google/Microsoft podem ser adicionadas depois; enquanto estiverem ausentes, os respectivos botões de conexão ficam indisponíveis. Cadastro/login precisam do banco configurado, mesmo sem OAuth.
 
-O modelo de CI continua em `docs/workflows/ci.yml`. O workflow de deploy está ativo e precisa destes secrets no repositório:
+As verificações de PR rodam em `.github/workflows/checks.yml`. O workflow de deploy está ativo e precisa destes secrets no repositório:
 
 - `VERCEL_TOKEN`: token de deploy da sua conta.
 - `VERCEL_ORG_ID`: ID da sua conta/time Vercel.
