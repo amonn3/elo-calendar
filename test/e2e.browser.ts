@@ -49,7 +49,17 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
    await waitFor(`document.querySelectorAll('.modal input[type=date]')[${index}]?.value===''`);
    await evaluate('document.activeElement.blur()');await waitFor(`document.querySelectorAll('.modal input[type=date]')[${index}].value===${JSON.stringify(shareToday)}`);
   }
+  // Share modal selects use elo's own menu: open the duration, pick 45 minutes, and the menu closes with the new value.
+  await evaluate("document.querySelector('.modal .ui-select-trigger').click()");await waitFor("document.querySelectorAll('.modal .ui-select-menu [role=option]').length===4");
+  await new Promise(r=>setTimeout(r,250));await screenshot('share-duration-menu');
+  await evaluate("[...document.querySelectorAll('.modal .ui-select-menu [role=option]')].find(o=>o.textContent.includes('45')).click()");
+  await waitFor("!document.querySelector('.modal .ui-select-menu') && document.querySelector('.modal .ui-select-trigger').textContent.includes('45')");
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");await waitFor("!document.querySelector('.modal input[type=date]')");
+  // The calendar view switcher is the compact variant of the same select.
+  await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]').length===4");
+  await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Month').click()");await waitFor("document.querySelector('.month-view')");
+  await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelector('.calendar-tools .ui-select-menu')");
+  await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Week').click()");await waitFor("!document.querySelector('.month-view')");
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-card') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
   await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
@@ -59,14 +69,14 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Sign in to your account to continue.');
   await screenshot('login-english');
   // The language menu is drawn by elo: open it, check it lists every language with English selected, then pick one.
-  await evaluate("document.querySelector('.language-select-trigger').click()");await waitFor("document.querySelectorAll('.language-menu [role=option]').length===3 && document.querySelector('.language-menu [aria-selected=true]').lang==='en'");
+  await evaluate("document.querySelector('.language-select .ui-select-trigger').click()");await waitFor("document.querySelectorAll('.language-select .ui-select-menu [role=option]').length===3 && document.querySelector('.language-select .ui-select-menu [aria-selected=true]').lang==='en'");
   await new Promise(r=>setTimeout(r,250));await screenshot('language-menu');
-  await evaluate("document.querySelector('.language-menu [lang=pt]').click()");
+  await evaluate("document.querySelector('.language-select .ui-select-menu [lang=pt]').click()");
   await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Entrar') && document.documentElement.lang==='pt-BR'");
-  await send('Page.reload');await waitFor("document.querySelector('.language-select-trigger')?.textContent==='Português' && !document.querySelector('.language-menu') && document.documentElement.lang==='pt-BR'");
+  await send('Page.reload');await waitFor("document.querySelector('.language-select .ui-select-trigger')?.textContent==='Português' && !document.querySelector('.language-select .ui-select-menu') && document.documentElement.lang==='pt-BR'");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Entre na sua conta para continuar.');
   // Keyboard: arrows move through the menu and Enter picks the highlighted language.
-  await evaluate("document.querySelector('.language-select-trigger').focus()");
+  await evaluate("document.querySelector('.language-select .ui-select-trigger').focus()");
   const key=async(name:string,code=name)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key:name,code});await send('Input.dispatchKeyEvent',{type:'keyUp',key:name,code});};
   await key('ArrowDown');await waitFor("document.activeElement?.lang==='pt'");
   await key('ArrowDown');await waitFor("document.activeElement?.lang==='es'");
