@@ -67,8 +67,13 @@ export async function authAction(request: Request, action: string) {
       if (name.length < 2 || name.length > 80) throw new AppError('Informe seu nome (2 a 80 caracteres).');
       const passwordHash = await hashPassword(password);
       const rows = await query<User>('INSERT INTO users (id,email,name,password_hash,created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING RETURNING id,email,name', [randomUUID(), email, name, passwordHash, Date.now()]);
-      if (!rows[0]) throw new AppError('Não foi possível criar a conta com este e-mail. Tente entrar na sua conta.', 409);
-      user = rows[0];
+      if (rows[0]) user = rows[0];
+      else {
+        // The email already has an account: with its password this is just a sign-in, so nothing new is revealed.
+        const [row] = await query<User & { password_hash: string }>('SELECT id,email,name,password_hash FROM users WHERE email = $1', [email]);
+        if (!row || !await verifyPassword(password, row.password_hash)) throw new AppError('Não foi possível criar a conta com este e-mail. Tente entrar na sua conta.', 409);
+        user = { id: row.id, email: row.email, name: row.name };
+      }
     } else {
       // Only failures count, and per email and IP: someone else's wrong passwords cannot lock the owner out.
       const failures = `login-failure:${email}:${ip}`;
