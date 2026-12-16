@@ -23,6 +23,7 @@ export function LanguageSelect(){
   else if(e.key==='Home'){e.preventDefault();setActive(0);}
   else if(e.key==='End'){e.preventDefault();setActive(last);}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(LOCALES[active]);}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
   else if(e.key==='Tab')close(false);
  }
  return <div className="language-select">
