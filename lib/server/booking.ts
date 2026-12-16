@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { defangLinks } from '../booking-text.ts';
 import { zonedClock } from '../calendar.ts';
 import { freeSlots, parseShareOptions, slotRange, type ShareOptions, type Slot } from '../free-slots.ts';
 import { DEFAULT_LOCALE, type Locale, requestLocale } from '../i18n.ts';
 import { messages } from '../messages/index.ts';
-import { limit, requireSession } from './auth.ts';
+import { attemptsOf, clientIp, limit, recordAttempt, requireSession } from './auth.ts';
 import { busyEvents } from './busy.ts';
 import { validateTitle } from './calendly.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
@@ -70,16 +71,27 @@ export async function publicBooking(token: string): Promise<PublicBooking> {
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 // Locks expire quickly: they only stop two people from taking the same slot at the same moment. After that the event itself occupies the calendar.
 const LOCK_MS = 2 * 60_000;
+// Daily caps count only bookings that were written, so failed or rejected attempts never use them up.
+const DAY_MS = 24 * 60 * 60_000;
+export const BOOKINGS_PER_LINK_PER_DAY = 20;
+export const BOOKINGS_PER_EMAIL_PER_DAY = 2;
+const LINK_FULL = 'Este link atingiu o limite de agendamentos de hoje. Tente novamente amanhã.';
+const EMAIL_FULL = 'Você já fez o máximo de agendamentos permitido neste link hoje.';
 export async function book(request: Request, token: string) {
   try {
     assertSameOrigin(request);
-    const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-    await limit(`booking:${ip}`, 20);
+    await limit(`booking:${clientIp(request)}`, 20);
     const row = await linkByToken(token); if (!row) throw new AppError('Link de agendamento não encontrado.', 404);
     const data = await body(request);
-    const name = typeof data.name === 'string' ? data.name.replace(/\s+/g, ' ').trim() : ''; const email = typeof data.email === 'string' ? data.email.trim() : '';
-    const note = typeof data.note === 'string' ? data.note.trim() : '';
-    if (name.length < 2 || name.length > 80 || email.length > 254 || !EMAIL.test(email) || note.length > 1000) throw new AppError('Informe seu nome e um e-mail válido.');
+    const rawName = typeof data.name === 'string' ? data.name.replace(/\s+/g, ' ').trim() : ''; const email = typeof data.email === 'string' ? data.email.trim() : '';
+    const rawNote = typeof data.note === 'string' ? data.note.trim() : '';
+    if (rawName.length < 2 || rawName.length > 80 || email.length > 254 || !EMAIL.test(email) || rawNote.length > 1000) throw new AppError('Informe seu nome e um e-mail válido.');
+    // Limits apply to what the booker typed; defanging only runs afterwards and may add a few characters.
+    const name = defangLinks(rawName); const note = defangLinks(rawNote);
+    const linkKey = `booking-link:${row.id}`;
+    if (await attemptsOf(linkKey) >= BOOKINGS_PER_LINK_PER_DAY) throw new AppError(LINK_FULL, 429);
+    const emailKey = `booking-email:${row.id}:${email.toLowerCase()}`;
+    if (await attemptsOf(emailKey) >= BOOKINGS_PER_EMAIL_PER_DAY) throw new AppError(EMAIL_FULL, 429);
     const slot = (await openSlots(row)).find(s => s.date === data.date && s.start === data.start);
     if (!slot) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
     await query('DELETE FROM booking_locks WHERE expires_at <= $1', [Date.now()]);
@@ -93,6 +105,7 @@ export async function book(request: Request, token: string) {
       await query('DELETE FROM booking_locks WHERE user_id=$1 AND event_date=$2 AND start_time=$3', [row.user_id, slot.date, slot.start]);
       throw error instanceof AppError && error.status === 403 ? new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503) : error;
     }
+    await recordAttempt(linkKey, DAY_MS); await recordAttempt(emailKey, DAY_MS);
     return json({ date: slot.date, start: slot.start, end: slot.end }, 201);
   } catch (error) { return failure(error, request); }
 }

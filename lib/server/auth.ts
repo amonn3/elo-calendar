@@ -26,7 +26,8 @@ const tooMany = (windowMs = LIMIT_WINDOW) => new AppError(windowMs === LIMIT_WIN
 // Counters live in rate_limits under a hashed key and reset when their window ends.
 export async function recordAttempt(key: string, windowMs = LIMIT_WINDOW) {
   const now = Date.now(); const hashed = digest(key);
-  await query('DELETE FROM rate_limits WHERE key = $1 AND expires_at <= $2', [hashed, now]);
+  // Sweep every expired counter, not only this key, so one-off IPs and emails do not pile up.
+  await query('DELETE FROM rate_limits WHERE expires_at <= $1', [now]);
   const [row] = await query<{ attempts: number }>('INSERT INTO rate_limits (key, attempts, expires_at) VALUES ($1, 1, $2) ON CONFLICT(key) DO UPDATE SET attempts = rate_limits.attempts + 1 RETURNING attempts', [hashed, now + windowMs]);
   return Number(row.attempts);
 }
