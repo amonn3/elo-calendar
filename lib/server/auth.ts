@@ -32,6 +32,10 @@ export async function attemptsOf(key: string) {
   return row ? Number(row.attempts) : 0;
 }
 export async function clearAttempts(key: string) { await query('DELETE FROM rate_limits WHERE key = $1', [digest(key)]); }
+// Checks a counter without adding to it, for limits that only count failures.
+export async function assertBelow(key: string, maximum: number) {
+  if (await attemptsOf(key) >= maximum) throw tooMany();
+}
 // Counts every call, successful or not: use it for volume limits such as requests per IP.
 export async function limit(key: string, maximum: number) {
   if (await recordAttempt(key) > maximum) throw tooMany();
