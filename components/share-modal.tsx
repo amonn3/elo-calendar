@@ -53,7 +53,7 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
         <label>{t.linkName}<input value={form.title} onChange={e => set('title', e.target.value)} maxLength={60} required/></label>
         <div className="share-row"><label>{t.duration}<select value={form.duration} onChange={e => set('duration', Number(e.target.value))}>{SHARE_DURATIONS.map(d => <option key={d} value={d}>{t.minutes(d)}</option>)}</select></label>
           <label>{t.dateFrom}<input type="date" required min={today} value={form.dateFrom} onChange={e => set('dateFrom', e.target.value)}/></label>
-          <label>{t.dateTo}<input type="date" required min={form.dateFrom} max={shiftDateKey(form.dateFrom, 30)} value={form.dateTo} onChange={e => set('dateTo', e.target.value)}/></label></div>
+          <label>{t.dateTo}<input type="date" required min={form.dateFrom || today} max={shiftDateKey(form.dateFrom, 30) || undefined} value={form.dateTo} onChange={e => set('dateTo', e.target.value)}/></label></div>
         <div className="share-row"><label>{t.workStart}<input type="time" required step={900} value={form.workStart} onChange={e => set('workStart', e.target.value)}/></label>
           <label>{t.workEnd}<input type="time" required step={900} value={form.workEnd} onChange={e => set('workEnd', e.target.value)}/></label>
           <label className="check-row"><input type="checkbox" checked={form.weekdaysOnly} onChange={e => set('weekdaysOnly', e.target.checked)}/> {t.weekdaysOnly}</label></div>
