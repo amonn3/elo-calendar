@@ -5,6 +5,7 @@ import { query } from './database.ts';
 const SESSION_AGE = 7 * 24 * 60 * 60 * 1000;
 const LOGIN_FAILURES = 8;
 const REGISTRATIONS_PER_HOUR = 10;
+const REGISTER_FAILED = 'Não foi possível criar a conta com esses dados. Confira as informações ou, se você já tem conta, use Entrar.';
 export const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-elo-session' : 'elo-session';
 export type User = { id: string; email: string; name: string };
 export function cookieValue(header: string | null, name: string) { return (header || '').split(';').map(v => v.trim()).find(v => v.startsWith(`${name}=`))?.slice(name.length + 1) || ''; }
@@ -70,8 +71,12 @@ export async function authAction(request: Request, action: string) {
       if (rows[0]) user = rows[0];
       else {
         // The email already has an account: with its password this is just a sign-in, so nothing new is revealed.
+        // Otherwise answer like any invalid sign-up (400, no hint that the email exists), and count it as a failed login so this path cannot be used to guess passwords.
+        const failures = `login-failure:${email}:${ip}`;
+        await assertBelow(failures, LOGIN_FAILURES);
         const [row] = await query<User & { password_hash: string }>('SELECT id,email,name,password_hash FROM users WHERE email = $1', [email]);
-        if (!row || !await verifyPassword(password, row.password_hash)) throw new AppError('Não foi possível criar a conta com este e-mail. Tente entrar na sua conta.', 409);
+        if (!row || !await verifyPassword(password, row.password_hash)) { await recordAttempt(failures); throw new AppError(REGISTER_FAILED); }
+        await clearAttempts(failures);
         user = { id: row.id, email: row.email, name: row.name };
       }
     } else {

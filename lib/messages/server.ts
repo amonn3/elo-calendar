@@ -54,7 +54,7 @@ const SERVER_MESSAGES:Record<string,Translation>={
  'Não foi possível carregar esta conta.':{en:'Could not load this account.',es:'No se pudo cargar esta cuenta.'},
  'Não foi possível atualizar o calendário no provedor.':{en:'Could not update the calendar with the provider.',es:'No se pudo actualizar el calendario en el proveedor.'},
  'Não foi possível concluir. Tente novamente em instantes.':{en:'Could not complete. Try again in a moment.',es:'No se pudo completar. Inténtalo de nuevo en unos instantes.'},
- 'Não foi possível criar a conta com este e-mail. Tente entrar na sua conta.':{en:'Could not create an account with this email. Try signing in to your account.',es:'No se pudo crear la cuenta con este correo. Intenta iniciar sesión en tu cuenta.'},
+ 'Não foi possível criar a conta com esses dados. Confira as informações ou, se você já tem conta, use Entrar.':{en:'Could not create an account with these details. Check them or, if you already have an account, use Sign in.',es:'No se pudo crear la cuenta con estos datos. Revísalos o, si ya tienes una cuenta, usa Iniciar sesión.'},
  'Não foi possível identificar a conta.':{en:'Could not identify the account.',es:'No se pudo identificar la cuenta.'},
  'O banco de dados ainda não foi configurado no servidor.':{en:'The database has not been configured on the server yet.',es:'La base de datos aún no se ha configurado en el servidor.'},
  'O endereço do app ainda não foi configurado no servidor.':{en:'The app address has not been configured on the server yet.',es:'La dirección de la app aún no se ha configurado en el servidor.'},
