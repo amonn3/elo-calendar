@@ -68,7 +68,8 @@ export async function authAction(request: Request, action: string) {
       if (name.length < 2 || name.length > 80) throw new AppError('Informe seu nome (2 a 80 caracteres).');
       const passwordHash = await hashPassword(password);
       const rows = await query<User>('INSERT INTO users (id,email,name,password_hash,created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING RETURNING id,email,name', [randomUUID(), email, name, passwordHash, Date.now()]);
-      if (rows[0]) { user = rows[0]; created = true; }
+      // A new account also runs a second scrypt, matching the existing-email path, so response time does not tell them apart.
+      if (rows[0]) { await verifyPassword(password, passwordHash); user = rows[0]; created = true; }
       else {
         // The email already has an account: with its password this is just a sign-in, so nothing new is revealed.
         // Otherwise answer like any invalid sign-up (400, no hint that the email exists), and count it as a failed login so this path cannot be used to guess passwords.
