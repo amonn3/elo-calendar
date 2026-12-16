@@ -47,3 +47,22 @@ test('repeated credential failures are rate limited', async () => {
   for(let i=0;i<8;i++)assert.equal((await authAction(request(data),'login')).status,401);
   assert.equal((await authAction(request(data),'login')).status,429);
 });
+test('wrong passwords from another IP cannot lock the owner out', async () => {
+  const from = (ip: string, data: unknown) => new Request(`${process.env.APP_URL}/api/auth/login`, { method: 'POST', headers: { origin: process.env.APP_URL!, 'Content-Type': 'application/json', 'x-vercel-forwarded-for': ip }, body: JSON.stringify(data) });
+  process.env.VERCEL = '1';
+  try {
+    const wrong = { email: payload.email, password: 'an-attackers-guess' };
+    for (let i = 0; i < 8; i++) assert.equal((await authAction(from('203.0.113.7', wrong), 'login')).status, 401);
+    assert.equal((await authAction(from('203.0.113.7', wrong), 'login')).status, 429);
+    assert.equal((await authAction(from('198.51.100.20', payload), 'login')).status, 200);
+  } finally { delete process.env.VERCEL; }
+});
+test('a successful login resets the failure count, and successes never count', async () => {
+  const data = { email: payload.email, password: payload.password };
+  for (let i = 0; i < 10; i++) assert.equal((await authAction(request(data), 'login')).status, 200);
+  await query('DELETE FROM rate_limits');
+  for (let i = 0; i < 7; i++) assert.equal((await authAction(request({ ...data, password: 'the-wrong-password' }), 'login')).status, 401);
+  assert.equal((await authAction(request(data), 'login')).status, 200);
+  for (let i = 0; i < 7; i++) assert.equal((await authAction(request({ ...data, password: 'the-wrong-password' }), 'login')).status, 401);
+  assert.equal((await authAction(request(data), 'login')).status, 200);
+});
