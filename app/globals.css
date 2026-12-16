@@ -187,20 +187,6 @@ html{font-size:16px}
 .hex-input:has(input[aria-invalid="true"]){border-color:#c27d86}
 .modal .hex-input input{width:84px;height:34px;padding:0;border:0;background:transparent;outline:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.875rem;color:var(--ink)}
 .hex-error{font-size:0.75rem;color:#c27d86}
-.language-select{position:relative;flex-shrink:0}
-.language-select-trigger{display:flex;align-items:center;gap:6px;height:29px;padding:0 9px 0 10px;border:1px solid var(--border);border-radius:20px;background:var(--hover);color:#9381ae;font-size:0.8125rem;font-weight:500;transition:border-color .15s,color .15s}
-.language-select-trigger>span{color:var(--ink)}
-.language-select-trigger:hover,.language-select-trigger[aria-expanded="true"]{border-color:var(--purple);color:var(--purple)}
-.language-select-trigger:focus-visible{outline:2px solid #9879e2;outline-offset:2px}
-.language-select-chevron{transition:transform .2s}
-.language-select-trigger[aria-expanded="true"] .language-select-chevron{transform:rotate(180deg)}
-.language-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:60;min-width:160px;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--border);border-radius:11px;box-shadow:0 8px 35px #4c33651c;animation:appear .15s ease-out}
-.language-menu li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border-radius:7px;font-size:0.875rem;color:var(--ink);cursor:pointer;outline:0}
-.language-menu li.active{background:var(--hover)}
-.language-menu li[aria-selected="true"]{color:var(--purple);font-weight:600}
-.language-menu li[aria-selected="true"].active{background:var(--purple-bg)}
-[data-theme="dark"] .language-menu{box-shadow:0 10px 35px #0000005c}
-[data-theme="dark"] .language-select-trigger{color:#b3a2cb}
 .login-theme{display:flex;align-items:center;gap:10px}
 /* elo's own select: one menu for every dropdown, three trigger shapes. */
 .ui-select{position:relative;min-width:0}
@@ -234,7 +220,6 @@ html{font-size:16px}
 [data-theme="dark"] .ui-select.compact .ui-select-trigger{color:var(--ink)}
 [data-theme="dark"] .ui-select.pill .ui-select-trigger{color:#b3a2cb}
 @media(max-width:760px){.ui-select.pill .ui-select-trigger{height:27px;padding:0 8px}.ui-select.pill .ui-select-trigger>svg:first-child{display:none}.ui-select.pill .ui-select-menu{min-width:140px}.ui-select.compact .ui-select-trigger{font-size:0.75rem}}
-@media(max-width:760px){.language-select-trigger{height:27px;padding:0 8px}.language-select-trigger>svg:first-child{display:none}.language-menu{min-width:140px}}
 .booking-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 20px 40px;background:var(--page)}
 .booking-header{width:100%;max-width:760px;display:flex;justify-content:space-between;align-items:center;margin-bottom:36px}
 .booking-card{width:100%;max-width:760px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:34px 36px}
