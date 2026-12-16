@@ -60,7 +60,7 @@ export async function authAction(request: Request, action: string) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || password.length < 12 || password.length > 128) throw new AppError('Informe um e-mail válido e uma senha com 12 a 128 caracteres.');
     const ip = clientIp(request);
     await limit(`ip:${ip}`, 30);
-    let user: User;
+    let user: User; let created = false;
     if (action === 'register') {
       // Accounts are created rarely; a low hourly cap per IP keeps scripted sign-ups and email probing slow.
       await limit(`register:${ip}`, REGISTRATIONS_PER_HOUR, 60 * 60_000);
@@ -68,7 +68,7 @@ export async function authAction(request: Request, action: string) {
       if (name.length < 2 || name.length > 80) throw new AppError('Informe seu nome (2 a 80 caracteres).');
       const passwordHash = await hashPassword(password);
       const rows = await query<User>('INSERT INTO users (id,email,name,password_hash,created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING RETURNING id,email,name', [randomUUID(), email, name, passwordHash, Date.now()]);
-      if (rows[0]) user = rows[0];
+      if (rows[0]) { user = rows[0]; created = true; }
       else {
         // The email already has an account: with its password this is just a sign-in, so nothing new is revealed.
         // Otherwise answer like any invalid sign-up (400, no hint that the email exists), and count it as a failed login so this path cannot be used to guess passwords.
@@ -93,6 +93,6 @@ export async function authAction(request: Request, action: string) {
     const token = randomToken();
     await query('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES ($1,$2,$3)', [digest(token), user.id, Date.now() + SESSION_AGE]);
     await query('DELETE FROM sessions WHERE expires_at <= $1', [Date.now()]);
-    const response = json({ user }, action === 'register' ? 201 : 200); response.headers.set('Set-Cookie', sessionCookie(token)); return response;
+    const response = json({ user }, created ? 201 : 200); response.headers.set('Set-Cookie', sessionCookie(token)); return response;
   } catch (error) { return failure(error, request); }
 }
