@@ -35,7 +35,7 @@ It focuses on a clear view of your time, with **day, week, month, and agenda** v
   - **Calendly** (when configured): elo creates a one-off Calendly event type offering exactly those slots. Calendly cannot receive busy times from other apps, so this link is a snapshot of free time when it is created, and the booking goes to the calendar configured in Calendly. If Calendly refuses, the modal offers to create an elo link with the same options.
   - Clearing a date in the share modal (for example with Backspace) keeps the form open; leaving the field empty puts it back on today.
 - **Light and dark themes.** Your theme preference is saved in your browser when storage is available.
-- **English, Portuguese, and Spanish.** A language selector sits next to the theme switch on the login and calendar screens. elo opens in English for everyone, whatever the browser language; it only switches when someone picks another language in the selector. The choice is saved in a cookie, like the theme. Server error messages and the privacy policy follow the same choice. Meeting reports are still read in their Portuguese format (`Relatório`, `Seg 13/11`, `09h30–10h`).
+- **English, Portuguese, and Spanish.** A language menu, drawn in elo's own style and usable with the keyboard, sits next to the theme switch on the login, calendar and booking screens. elo opens in English for everyone, whatever the browser language; it only switches when someone picks another language in the selector. The choice is saved in a cookie, like the theme. Server error messages and the privacy policy follow the same choice. Meeting reports are still read in their Portuguese format (`Relatório`, `Seg 13/11`, `09h30–10h`).
 
 ## Try it now
 
