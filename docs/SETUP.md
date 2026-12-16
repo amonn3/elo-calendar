@@ -78,25 +78,16 @@ Referência: [Criar um app OAuth](https://developer.calendly.com/docs/authentica
 
 ## 5. Vercel
 
-### Ambiente de produção configurado
+### Ambiente de produção
 
-- URL: https://elo-calendar.vercel.app
-- Dashboard: https://vercel.com/amons-projects-84315a95/elo-calendar
-- Projeto: `elo-calendar` (`prj_whaghFshIkidJuWgQUMjlQigvDrL`).
-- Equipe: Amon's projects (`team_FktXqk96Xa88M1jKOx78ACyN`).
-- Runtime: Next.js com Node.js 24.x.
-- Banco: Neon PostgreSQL `elo-calendar-db`, plano Free (`free_v3`), região `iad1`, conectado ao ambiente Production.
-- Esquema de usuários, sessões e conexões aplicado ao PostgreSQL.
-- `APP_URL`, `DATABASE_URL` e `TOKEN_ENCRYPTION_KEY` cadastradas na Vercel; a chave é um Secret.
-- Repositório `amonn3/elo-calendar` conectado pelo GitHub App da Vercel, com `main` como Production Branch e sem Ignored Build Step.
+- URL pública: https://elo-calendar.vercel.app
+- Runtime: Next.js com Node.js 24.x e banco PostgreSQL (Neon) conectado ao ambiente Production.
+- `APP_URL`, `DATABASE_URL` e `TOKEN_ENCRYPTION_KEY` ficam cadastradas na Vercel; a chave é um Secret.
+- O repositório está conectado pelo GitHub App da Vercel apenas para previews; produção sai do workflow de deploy.
 
-A primeira publicação chegou a `READY`. Cadastro, login, API protegida, agenda vazia e revogação da sessão foram verificados por HTTP na produção; o usuário temporário de QA foi removido. Credenciais Google/Microsoft ainda precisam ser cadastradas para habilitar as agendas.
+IDs de projeto, equipe e banco não ficam neste documento porque o repositório é público: consulte-os no dashboard da Vercel ou com `vercel project ls`.
 
-O GitHub App da Vercel precisa manter acesso ao repositório privado. Se o vínculo deixar de encontrar o repositório, confira a autorização em https://github.com/apps/vercel/installations/new.
-
-O destino deste app é o projeto **elo-calendar**, no escopo **amons-projects-84315a95** (equipe Amon's projects, `team_FktXqk96Xa88M1jKOx78ACyN`). Use a sessão já autenticada da CLI Vercel. O projeto `vamo-radar` é apenas referência e não deve ser modificado nem ter seu ID copiado.
-
-Configure **Next.js**, Node.js **24.x**, instalação `npm ci`, build `npm run build` e diretório de saída automático do Next.js. Este app tem rotas de servidor e não usa a saída estática `dist` do vamo-radar.
+Configure **Next.js**, Node.js **24.x**, instalação `npm ci`, build `npm run build` e diretório de saída automático do Next.js. Este app tem rotas de servidor e não usa saída estática.
 
 ### Deploy automático em cada merge na main
 
@@ -114,16 +105,16 @@ Verifique primeiro a identidade e os projetos da equipe:
 ```bash
 vercel whoami
 vercel teams ls
-vercel project inspect elo-calendar --scope amons-projects-84315a95 --json
+vercel project inspect elo-calendar --scope <seu-escopo> --json
 ```
 
-Se o projeto ainda não existir, crie-o com `vercel project create elo-calendar --scope amons-projects-84315a95`. Depois configure e conecte:
+Se o projeto ainda não existir, crie-o com `vercel project create elo-calendar --scope <seu-escopo>`. Depois configure e conecte:
 
 ```bash
-vercel project update elo-calendar --scope amons-projects-84315a95 --framework nextjs --node-version 24.x --install-command 'npm ci' --build-command 'npm run build' --auto-detect output-directory --yes
-vercel link --yes --scope amons-projects-84315a95 --project elo-calendar
-vercel git connect https://github.com/amonn3/elo-calendar.git --yes --scope amons-projects-84315a95
-vercel project inspect elo-calendar --scope amons-projects-84315a95 --json
+vercel project update elo-calendar --scope <seu-escopo> --framework nextjs --node-version 24.x --install-command 'npm ci' --build-command 'npm run build' --auto-detect output-directory --yes
+vercel link --yes --scope <seu-escopo> --project elo-calendar
+vercel git connect https://github.com/amonn3/elo-calendar.git --yes --scope <seu-escopo>
+vercel project inspect elo-calendar --scope <seu-escopo> --json
 ```
 
 Confirme na resposta/configuração remota que `link.productionBranch` é `main`; ajuste a Production Branch no painel se necessário. A CLI grava o vínculo real em `.vercel/project.json`, ignorado pelo Git. Não preencha esse arquivo com o ID de outro projeto.
@@ -134,7 +125,7 @@ Se as consultas de identidade falharem por bloqueio de rede do ambiente, o vínc
 
 Antes do primeiro uso, aplique o esquema no banco de produção. As credenciais Google/Microsoft podem ser adicionadas depois; enquanto estiverem ausentes, os respectivos botões de conexão ficam indisponíveis. Cadastro/login precisam do banco configurado, mesmo sem OAuth.
 
-O modelo de CI continua em `docs/workflows/ci.yml`. O workflow de deploy está ativo e precisa destes secrets no repositório:
+As verificações de PR rodam em `.github/workflows/checks.yml`. O workflow de deploy está ativo e precisa destes secrets no repositório:
 
 - `VERCEL_TOKEN`: token de deploy da sua conta.
 - `VERCEL_ORG_ID`: ID da sua conta/time Vercel.
