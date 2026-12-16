@@ -40,6 +40,16 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   await evaluate(`document.querySelector('#name').value='Browser QA';document.querySelector('#email').value=${JSON.stringify(testEmail)};document.querySelector('#password').value=${JSON.stringify(password)};document.querySelector('form').requestSubmit()`);
   await waitFor("location.pathname==='/' && document.querySelector('.onboarding-card')");
   assert.equal(await evaluate("document.querySelectorAll('.event').length"),0);
+  // Share modal: clearing a date with Backspace must not crash the screen, and leaving the field empty restores today.
+  await evaluate("[...document.querySelectorAll('button')].find(b=>b.querySelector('.lucide-send')).click()");await waitFor("document.querySelectorAll('.modal input[type=date]').length===2");
+  const shareToday=await evaluate("document.querySelector('.modal input[type=date]').value");
+  const backspace=async()=>{for(let i=0;i<3;i++){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Backspace',code:'Backspace',windowsVirtualKeyCode:8});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Backspace',code:'Backspace',windowsVirtualKeyCode:8});}};
+  for(const index of [0,1]){
+   await evaluate(`document.querySelectorAll('.modal input[type=date]')[${index}].focus()`);await backspace();
+   await waitFor(`document.querySelectorAll('.modal input[type=date]')[${index}]?.value===''`);
+   await evaluate('document.activeElement.blur()');await waitFor(`document.querySelectorAll('.modal input[type=date]')[${index}].value===${JSON.stringify(shareToday)}`);
+  }
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");await waitFor("!document.querySelector('.modal input[type=date]')");
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-card') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
   await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");

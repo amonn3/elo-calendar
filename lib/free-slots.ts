@@ -13,9 +13,13 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const pad = (n: number) => String(n).padStart(2, '0');
 const clock = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 function addDaysKey(key: string, n: number) { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+// Like addDaysKey, but safe for form input: an empty or invalid key gives '' instead of throwing a RangeError.
+export const shiftDateKey = (key: string, n: number) => isDateKey(key) ? addDaysKey(key, n) : '';
 const weekday = (key: string) => new Date(`${key}T12:00:00Z`).getUTCDay();
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const validDate = (key: string) => DATE.test(key) && new Date(`${key}T12:00:00Z`).toISOString().slice(0, 10) === key;
+// A real calendar day as YYYY-MM-DD. A cleared date input sends '', which is not one.
+export const isDateKey = (key: string) => DATE.test(key) && !Number.isNaN(Date.parse(`${key}T12:00:00Z`)) && new Date(`${key}T12:00:00Z`).toISOString().slice(0, 10) === key;
+const validDate = isDateKey;
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 // The day window runs from dateFrom to dateTo inclusive, starts today at the earliest and spans at most MAX_SHARE_DAYS days.
 export function parseShareOptions(data: Record<string, unknown>, today: string): ShareOptions | null {
