@@ -3,20 +3,19 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, Link2, LoaderCircle, Send, ShieldCheck, Trash2 } from 'lucide-react';
 import type { Account } from '../lib/calendar';
 import { dateFromKey } from '../lib/calendar';
-import { SHARE_DURATIONS } from '../lib/free-slots';
+import { SHARE_DURATIONS, shiftDateKey } from '../lib/free-slots';
 import { useI18n } from './i18n';
 export type CalendlyStatus = { configured: boolean; connected: boolean; name: string; email: string };
 type Api = <T>(url: string, init?: RequestInit) => Promise<T>;
 type BookingLink = { id: string; url: string; title: string; duration: number; dateFrom: string; dateTo: string; workStart: string; workEnd: string; accountId: string };
 type Mode = 'elo' | 'calendly';
-const plusDays = (key: string, n: number) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const jsonInit = (method: string, data?: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
 // Both modes share the same window (days and hours) and free-slot rules; the elo link also lets the owner choose the calendar that receives the event.
 export function ShareModal({ api, calendly, setCalendly, accounts, userName, today, onToast }: { api: Api; calendly: CalendlyStatus; setCalendly: (value: CalendlyStatus) => void; accounts: Account[]; userName: string; today: string; onToast: (message: string) => void }) {
   const { t: { share: t }, intl } = useI18n();
   const writable = accounts.filter(a => a.writable && !a.hidden);
   const [mode, setMode] = useState<Mode>('elo');
-  const [form, setForm] = useState({ title: t.defaultName(userName.split(' ')[0]), duration: 30, dateFrom: today, dateTo: plusDays(today, 6), workStart: '09:00', workEnd: '18:00', weekdaysOnly: true, accountId: writable[0]?.id ?? '' });
+  const [form, setForm] = useState({ title: t.defaultName(userName.split(' ')[0]), duration: 30, dateFrom: today, dateTo: shiftDateKey(today, 6), workStart: '09:00', workEnd: '18:00', weekdaysOnly: true, accountId: writable[0]?.id ?? '' });
   const [result, setResult] = useState<{ url: string; summary: string } | null>(null);
   const [links, setLinks] = useState<BookingLink[]>([]);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [calendlyFailed, setCalendlyFailed] = useState(false);
@@ -54,7 +53,7 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
         <label>{t.linkName}<input value={form.title} onChange={e => set('title', e.target.value)} maxLength={60} required/></label>
         <div className="share-row"><label>{t.duration}<select value={form.duration} onChange={e => set('duration', Number(e.target.value))}>{SHARE_DURATIONS.map(d => <option key={d} value={d}>{t.minutes(d)}</option>)}</select></label>
           <label>{t.dateFrom}<input type="date" required min={today} value={form.dateFrom} onChange={e => set('dateFrom', e.target.value)}/></label>
-          <label>{t.dateTo}<input type="date" required min={form.dateFrom} max={plusDays(form.dateFrom, 30)} value={form.dateTo} onChange={e => set('dateTo', e.target.value)}/></label></div>
+          <label>{t.dateTo}<input type="date" required min={form.dateFrom} max={shiftDateKey(form.dateFrom, 30)} value={form.dateTo} onChange={e => set('dateTo', e.target.value)}/></label></div>
         <div className="share-row"><label>{t.workStart}<input type="time" required step={900} value={form.workStart} onChange={e => set('workStart', e.target.value)}/></label>
           <label>{t.workEnd}<input type="time" required step={900} value={form.workEnd} onChange={e => set('workEnd', e.target.value)}/></label>
           <label className="check-row"><input type="checkbox" checked={form.weekdaysOnly} onChange={e => set('weekdaysOnly', e.target.checked)}/> {t.weekdaysOnly}</label></div>
