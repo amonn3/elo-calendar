@@ -105,16 +105,16 @@ Verifique primeiro a identidade e os projetos da equipe:
 ```bash
 vercel whoami
 vercel teams ls
-vercel project inspect elo-calendar --scope amons-projects-84315a95 --json
+vercel project inspect elo-calendar --scope <seu-escopo> --json
 ```
 
-Se o projeto ainda não existir, crie-o com `vercel project create elo-calendar --scope amons-projects-84315a95`. Depois configure e conecte:
+Se o projeto ainda não existir, crie-o com `vercel project create elo-calendar --scope <seu-escopo>`. Depois configure e conecte:
 
 ```bash
-vercel project update elo-calendar --scope amons-projects-84315a95 --framework nextjs --node-version 24.x --install-command 'npm ci' --build-command 'npm run build' --auto-detect output-directory --yes
-vercel link --yes --scope amons-projects-84315a95 --project elo-calendar
-vercel git connect https://github.com/amonn3/elo-calendar.git --yes --scope amons-projects-84315a95
-vercel project inspect elo-calendar --scope amons-projects-84315a95 --json
+vercel project update elo-calendar --scope <seu-escopo> --framework nextjs --node-version 24.x --install-command 'npm ci' --build-command 'npm run build' --auto-detect output-directory --yes
+vercel link --yes --scope <seu-escopo> --project elo-calendar
+vercel git connect https://github.com/amonn3/elo-calendar.git --yes --scope <seu-escopo>
+vercel project inspect elo-calendar --scope <seu-escopo> --json
 ```
 
 Confirme na resposta/configuração remota que `link.productionBranch` é `main`; ajuste a Production Branch no painel se necessário. A CLI grava o vínculo real em `.vercel/project.json`, ignorado pelo Git. Não preencha esse arquivo com o ID de outro projeto.
