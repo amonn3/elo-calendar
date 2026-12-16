@@ -40,6 +40,8 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
   async function disconnectCalendly() { setBusy(true); setError(''); try { await api('/api/calendly', { method: 'DELETE' }); setCalendly({ ...calendly, connected: false, name: '', email: '' }); onToast(t.disconnected); } catch (e) { setError(e instanceof Error ? e.message : t.disconnectFailed); } finally { setBusy(false); } }
   async function revoke(link: BookingLink) { try { await api(`/api/booking-links/${encodeURIComponent(link.id)}`, { method: 'DELETE' }); setLinks(v => v.filter(l => l.id !== link.id)); onToast(t.revoked); } catch (e) { setError(e instanceof Error ? e.message : t.revokeFailed); } }
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => { setForm(f => ({ ...f, [key]: value })); setResult(null); };
+  // A date left empty (cleared with Backspace) goes back to today when the field loses focus.
+  const restoreDate = (key: 'dateFrom' | 'dateTo', value: string) => { if (!value) set(key, key === 'dateTo' && form.dateFrom > today ? form.dateFrom : today); };
   const canCreate = mode === 'elo' ? Boolean(form.accountId) : calendly.connected;
   return <>
     <div className="modal-icon purple"><Send size={22}/></div><h2 id="modal-title">{t.title}</h2><p className="modal-description">{t.intro}</p>
@@ -52,7 +54,7 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
       {(mode === 'elo' || calendly.connected) && <fieldset disabled={busy} className="event-fields">
         <label>{t.linkName}<input value={form.title} onChange={e => set('title', e.target.value)} maxLength={60} required/></label>
         <div className="share-row"><label>{t.duration}<select value={form.duration} onChange={e => set('duration', Number(e.target.value))}>{SHARE_DURATIONS.map(d => <option key={d} value={d}>{t.minutes(d)}</option>)}</select></label>
-          <label>{t.dateFrom}<input type="date" required min={today} value={form.dateFrom} onChange={e => set('dateFrom', e.target.value)}/></label>
+          <label>{t.dateFrom}<input type="date" required min={today} value={form.dateFrom} onChange={e => set('dateFrom', e.target.value)} onBlur={e => restoreDate('dateFrom', e.target.value)}/></label>
           <label>{t.dateTo}<input type="date" required min={form.dateFrom || today} max={shiftDateKey(form.dateFrom, 30) || undefined} value={form.dateTo} onChange={e => set('dateTo', e.target.value)}/></label></div>
         <div className="share-row"><label>{t.workStart}<input type="time" required step={900} value={form.workStart} onChange={e => set('workStart', e.target.value)}/></label>
           <label>{t.workEnd}<input type="time" required step={900} value={form.workEnd} onChange={e => set('workEnd', e.target.value)}/></label>
