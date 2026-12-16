@@ -150,3 +150,24 @@ test('public bookings are capped per booker email and per link, and only written
  for(let i=BOOKINGS_PER_EMAIL_PER_DAY;i<BOOKINGS_PER_LINK_PER_DAY;i++)assert.equal((await attempt(`guest-${i}@example.com`)).status,201);
  const blocked=await attempt('one-too-many@example.com');assert.equal(blocked.status,429);assert.match((await blocked.json()).error,/limite|limit/);
 });
+test('repeated visits reuse the cached free slots, and a booking refreshes them',async()=>{
+ await query('DELETE FROM rate_limits');
+ const window={title:'Cache',duration:30,dateFrom:plus(today(),3),dateTo:plus(today(),3),workStart:'14:00',workEnd:'15:00',weekdaysOnly:false,accountId};
+ const created=await (await createBookingLink(req('/api/booking-links',cookie,'POST',window))).json();const cacheToken=new URL(created.url).pathname.split('/').pop()!;
+ const day=plus(today(),3);const starts=async()=>{const page=await publicBooking(cacheToken);return page.status==='ok'?page.slots.map(s=>s.start):[];};
+ assert.deepEqual(await starts(),['14:00','14:30']);
+ // An event added straight to the calendar is not visible until the cache expires: the visit did not read the calendars again.
+ await query('INSERT INTO custom_events (id,calendar_id,user_id,title,event_date,start_time,end_time,location,description,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',['cache-busy',`booking-cal`,userId,'Novo',day,'14:00','14:30','','',Date.now()]);
+ assert.deepEqual(await starts(),['14:00','14:30']);
+ // Booking re-reads the calendars (so 14:00 is refused) and then refreshes the cache.
+ assert.equal((await book(req(`/api/book/${cacheToken}`,'','POST',{date:day,start:'14:00',name:'Cache Guest',email:'cache@example.com'}),cacheToken)).status,409);
+ assert.equal((await book(req(`/api/book/${cacheToken}`,'','POST',{date:day,start:'14:30',name:'Cache Guest',email:'cache@example.com'}),cacheToken)).status,201);
+ assert.deepEqual(await starts(),[]);
+});
+test('public booking page views are limited per IP',async()=>{
+ const { PAGE_VIEWS_PER_IP } = await import('../lib/server/booking.ts');
+ await query('DELETE FROM rate_limits');
+ for(let i=0;i<PAGE_VIEWS_PER_IP;i++)assert.notEqual((await publicBooking('x'.repeat(43),'192.0.2.9')).status,'limited');
+ assert.equal((await publicBooking('x'.repeat(43),'192.0.2.9')).status,'limited');
+ assert.equal((await publicBooking('x'.repeat(43),'192.0.2.10')).status,'gone');
+});

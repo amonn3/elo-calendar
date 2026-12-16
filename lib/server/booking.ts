@@ -10,6 +10,7 @@ import { validateTitle } from './calendly.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
 import { decrypt, digest, encrypt, randomToken } from './crypto.ts';
 import { query } from './database.ts';
+import { cacheSlots, cachedSlots, forgetSlots } from './slot-cache.ts';
 import { assertWritable, createEvent } from './event-actions.ts';
 // Native booking links: the owner opens a day and time window, picks the calendar that receives the bookings, and shares /agendar/<token>.
 // The public page shows only free slots (never event titles); each booking re-checks every calendar before writing.
@@ -46,6 +47,7 @@ export async function deleteBookingLink(request: Request, id: string) {
     assertSameOrigin(request); const { user } = await requireSession(request);
     const deleted = await query('DELETE FROM booking_links WHERE id=$1 AND user_id=$2 RETURNING id', [id, user.id]);
     if (!deleted.length) throw new AppError('Link de agendamento não encontrado.', 404);
+    forgetSlots(id);
     return json({ ok: true });
   } catch (error) { return failure(error, request); }
 }
@@ -61,12 +63,19 @@ async function openSlots(row: LinkRow): Promise<Slot[]> {
   catch { throw new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503); }
   return freeSlots(events, options, now);
 }
-export type PublicBooking = { status: 'ok'; title: string; owner: string; duration: number; slots: Slot[] } | { status: 'gone' } | { status: 'error' };
+export type PublicBooking = { status: 'ok'; title: string; owner: string; duration: number; slots: Slot[] } | { status: 'gone' } | { status: 'error' } | { status: 'limited' };
+export const PAGE_VIEWS_PER_IP = 60;
 // Used by the server-rendered public page.
-export async function publicBooking(token: string): Promise<PublicBooking> {
+// Visits read the slots from the short cache; only a miss reads the owner's calendars.
+export async function publicBooking(token: string, ip = 'local'): Promise<PublicBooking> {
+  // Unauthenticated visits are limited per IP, like bookings, so the page cannot be hammered.
+  try { await limit(`booking-page:${ip}`, PAGE_VIEWS_PER_IP); } catch { return { status: 'limited' }; }
   const row = await linkByToken(token); if (!row) return { status: 'gone' };
-  try { return { status: 'ok', title: row.title, owner: row.owner_name, duration: Number(row.duration), slots: await openSlots(row) }; }
-  catch { return { status: 'error' }; }
+  try {
+    let slots = cachedSlots(row.id);
+    if (!slots) { slots = await openSlots(row); cacheSlots(row.id, slots); }
+    return { status: 'ok', title: row.title, owner: row.owner_name, duration: Number(row.duration), slots };
+  } catch { return { status: 'error' }; }
 }
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 // Locks expire quickly: they only stop two people from taking the same slot at the same moment. After that the event itself occupies the calendar.
@@ -106,6 +115,7 @@ export async function book(request: Request, token: string) {
       throw error instanceof AppError && error.status === 403 ? new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503) : error;
     }
     await recordAttempt(linkKey, DAY_MS); await recordAttempt(emailKey, DAY_MS);
+    forgetSlots(row.id);
     return json({ date: slot.date, start: slot.start, end: slot.end }, 201);
   } catch (error) { return failure(error, request); }
 }

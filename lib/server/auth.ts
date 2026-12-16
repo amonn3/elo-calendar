@@ -45,7 +45,7 @@ export async function limit(key: string, maximum: number, windowMs = LIMIT_WINDO
   if (await recordAttempt(key, windowMs) > maximum) throw tooMany(windowMs);
 }
 // Vercel overwrites x-vercel-forwarded-for; never trust a client-supplied x-forwarded-for.
-export function clientIp(request: Request) { return process.env.VERCEL ? request.headers.get('x-vercel-forwarded-for') || 'unknown' : 'local'; }
+export function clientIp(source: Pick<Request, 'headers'> | Pick<Headers, 'get'>) { const headers = 'headers' in source ? source.headers : source; return process.env.VERCEL ? headers.get('x-vercel-forwarded-for') || 'unknown' : 'local'; }
 export async function authAction(request: Request, action: string) {
   try {
     assertSameOrigin(request);
