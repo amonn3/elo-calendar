@@ -51,7 +51,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   await evaluate("const s=document.querySelector('.language-select select');s.value='pt';s.dispatchEvent(new Event('change',{bubbles:true}))");
   await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Entrar') && document.documentElement.lang==='pt-BR'");
   await send('Page.reload');await waitFor("document.querySelector('.language-select select')?.value==='pt' && document.documentElement.lang==='pt-BR'");
-  assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.status)"),401);
+  assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Entre na sua conta para continuar.');
   await evaluate("const s=document.querySelector('.language-select select');s.value='es';s.dispatchEvent(new Event('change',{bubbles:true}))");
   await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Crear cuenta') && document.documentElement.lang==='es-ES'");
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await screenshot('login-mobile-dark');
