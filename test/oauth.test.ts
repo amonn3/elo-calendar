@@ -64,3 +64,9 @@ test('expired access tokens are refreshed and rotated credentials stay encrypted
  globalThis.fetch=(async()=>Response.json({access_token:'renewed-access',refresh_token:'rotated-refresh',expires_in:3600})) as typeof fetch;
  try{assert.equal(await accessToken(await ownedConnection(userId,connectionId)),'renewed-access');assert.equal(decrypt((await ownedConnection(userId,connectionId)).refresh_token),'rotated-refresh');}finally{globalThis.fetch=remoteFetch;}
 });
+test('an unknown provider in the callback path never reaches a Set-Cookie header',async()=>{
+ const forged=await finishConnection(req('/api/connections/x/callback?state=s',cookie,'GET'),'evil; Domain=attacker.example');
+ assert.match(forged.headers.get('location')!,/connection_error/);assert.equal(forged.headers.get('set-cookie'),null);
+ const known=await finishConnection(req('/api/connections/google/callback?state=s',cookie,'GET'),'google');
+ assert.match(known.headers.get('set-cookie')!,/^elo-oauth-google=; /);
+});
