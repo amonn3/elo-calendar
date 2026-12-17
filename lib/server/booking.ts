@@ -36,7 +36,8 @@ export async function createBookingLink(request: Request) {
     if (!accountId || accountId.length > 4096) throw new AppError('Escolha a agenda que vai receber os agendamentos.');
     await assertWritable(user.id, accountId);
     // With approval, a booking waits for the owner instead of going straight into the calendar.
-    const requireApproval = data.requireApproval === true;
+    // A rolling link is usually public (a portfolio button), so it asks for approval unless the owner turns it off.
+    const requireApproval = data.requireApproval === true || (rolling > 0 && data.requireApproval === undefined);
     const token = randomToken(); const id = randomUUID();
     await query('INSERT INTO booking_links (id,user_id,token_hash,token,title,duration,date_from,date_to,work_start,work_end,weekdays_only,account_id,locale,requires_approval,rolling_days,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)',
       [id, user.id, digest(token), sealToken(token, tokenContext('booking_links', id, 'token')), title, options.duration, options.dateFrom, options.dateTo, options.workStart, options.workEnd, options.weekdaysOnly ? 1 : 0, accountId, requestLocale(request), requireApproval ? 1 : 0, rolling, Date.now()]);
