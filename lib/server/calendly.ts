@@ -4,7 +4,7 @@ import { CALENDAR_TIME_ZONE, freeSlots, parseShareOptions, slotRange, toUtc } fr
 import { cookieValue, requireSession } from './auth.ts';
 import { busyEvents } from './busy.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
-import { decrypt, digest, encrypt, randomToken } from './crypto.ts';
+import { decrypt, digest, encrypt, openToken, randomToken, sealToken, tokenContext } from './crypto.ts';
 import { query } from './database.ts';
 // Calendly does not accept busy times from other apps: it only checks calendars connected inside Calendly.
 // So elo computes the free slots across every calendar it can read and creates a one-off Calendly event type offering only those slots.
@@ -62,7 +62,7 @@ function flowCookie(token: string, maxAge = 600) { return `${FLOW_COOKIE}=${toke
 export async function startCalendly(request: Request) {
   try {
     assertSameOrigin(request); const session = await requireSession(request); const config = calendlyConfig();
-    const state = randomToken(); const verifier = randomToken(); const browser = randomToken(); const protectedVerifier = encrypt(verifier);
+    const state = randomToken(); const verifier = randomToken(); const browser = randomToken(); const protectedVerifier = sealToken(verifier, tokenContext('oauth_transactions', session.user.id, 'calendly'));
     await query('DELETE FROM oauth_transactions WHERE expires_at <= $1', [Date.now()]);
     await query('INSERT INTO oauth_transactions (state_hash,user_id,session_hash,provider,verifier,browser_hash,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7)', [digest(state), session.user.id, session.sessionHash, 'calendly', protectedVerifier, digest(browser), Date.now() + 600_000]);
     const url = new URL(AUTHORIZE);
@@ -79,7 +79,7 @@ export async function finishCalendly(request: Request) {
     const [transaction] = await query<{ verifier: string }>('DELETE FROM oauth_transactions WHERE state_hash=$1 AND user_id=$2 AND session_hash=$3 AND provider=$4 AND browser_hash=$5 AND expires_at>$6 RETURNING verifier', [digest(state), session.user.id, session.sessionHash, 'calendly', digest(browser), Date.now()]);
     if (!transaction || url.searchParams.has('error')) throw new AppError('Autorização cancelada.');
     const code = url.searchParams.get('code'); if (!code || code.length > 4096) throw new AppError('Código de autorização inválido.');
-    const tokens = await exchange({ grant_type: 'authorization_code', code, redirect_uri: config.redirect, code_verifier: decrypt(transaction.verifier) });
+    const tokens = await exchange({ grant_type: 'authorization_code', code, redirect_uri: config.redirect, code_verifier: openToken(transaction.verifier, tokenContext('oauth_transactions', session.user.id, 'calendly')) });
     if (!tokens.refresh_token) throw new AppError('O provedor não concedeu acesso offline. Revogue o acesso ao elo e conecte novamente.');
     const { resource: me } = await calendlyFetch<{ resource: { uri: string; name: string; email: string; scheduling_url: string } }>(tokens.access_token, '/users/me');
     if (!me?.uri || !me.email) throw new AppError('Não foi possível identificar a conta.');

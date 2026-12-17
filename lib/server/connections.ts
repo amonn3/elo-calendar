@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { AppError, appOrigin, assertSameOrigin, failure, json } from './config.ts';
 import { cookieValue, requireSession } from './auth.ts';
-import { decrypt, digest, encrypt, openToken, randomToken, sealToken, tokenContext } from './crypto.ts';
+import { digest, openToken, randomToken, sealToken, tokenContext } from './crypto.ts';
 import { query } from './database.ts';
 import { exchangeToken, providerConfig, providerFetch, type Provider } from './providers.ts';
 export type Connection = { id: string; user_id: string; provider: Provider; provider_user_id: string; email: string; name: string; color: string; access_token: string; refresh_token: string; expires_at: number };
@@ -33,7 +33,7 @@ export async function startConnection(request: Request, provider: string) {
     assertSameOrigin(request); const session = await requireSession(request); const config = providerConfig(provider);
     const state = randomToken(); const verifier = randomToken(); const browser = randomToken();
     // Check encryption configuration before redirecting the user to a consent screen.
-    const protectedVerifier = encrypt(verifier);
+    const protectedVerifier = sealToken(verifier, tokenContext('oauth_transactions', session.user.id, config.provider));
     await query('DELETE FROM oauth_transactions WHERE expires_at <= $1', [Date.now()]);
     await query('INSERT INTO oauth_transactions (state_hash,user_id,session_hash,provider,verifier,browser_hash,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7)', [digest(state), session.user.id, session.sessionHash, provider, protectedVerifier, digest(browser), Date.now() + 600_000]);
     const url = new URL(config.authorization);
@@ -53,7 +53,7 @@ export async function finishConnection(request: Request, provider: string) {
     const [transaction] = await query<{ verifier: string }>('DELETE FROM oauth_transactions WHERE state_hash=$1 AND user_id=$2 AND session_hash=$3 AND provider=$4 AND browser_hash=$5 AND expires_at>$6 RETURNING verifier', [digest(state), session.user.id, session.sessionHash, provider, digest(browser), Date.now()]);
     if (!transaction || url.searchParams.has('error')) throw new AppError('Autorização cancelada.');
     const code = url.searchParams.get('code'); if (!code || code.length > 4096) throw new AppError('Código de autorização inválido.');
-    const tokens = await exchangeToken(config.provider, { grant_type: 'authorization_code', code, redirect_uri: config.redirect, code_verifier: decrypt(transaction.verifier) });
+    const tokens = await exchangeToken(config.provider, { grant_type: 'authorization_code', code, redirect_uri: config.redirect, code_verifier: openToken(transaction.verifier, tokenContext('oauth_transactions', session.user.id, config.provider)) });
     const identity = config.provider === 'google'
       ? await providerFetch<{sub:string;email:string;name?:string}>(config.provider, tokens.access_token, 'https://openidconnect.googleapis.com/v1/userinfo').then(p => ({ id: p.sub, email: p.email, name: p.name || p.email }))
       : await providerFetch<{id:string;mail?:string;userPrincipalName:string;displayName:string}>(config.provider, tokens.access_token, 'https://graph.microsoft.com/v1.0/me?$select=id,mail,userPrincipalName,displayName').then(p => ({ id: p.id, email: p.mail || p.userPrincipalName, name: p.displayName }));
