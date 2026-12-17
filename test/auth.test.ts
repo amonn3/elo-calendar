@@ -7,7 +7,7 @@ const directory = mkdtempSync(join(tmpdir(), 'elo-auth-'));
 process.env.DATABASE_PATH = join(directory, 'test.sqlite');
 process.env.APP_URL = 'http://127.0.0.1:5173';
 process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
-const { authAction, getSession } = await import('../lib/server/auth.ts');
+const { authAction, clientIp, getSession } = await import('../lib/server/auth.ts');
 const { query } = await import('../lib/server/database.ts');
 const { hashPassword, openToken, sealToken, verifyPassword } = await import('../lib/server/crypto.ts');
 const request = (payload: unknown, cookie = '', origin = process.env.APP_URL!) => new Request(`${process.env.APP_URL}/api/auth/login`, { method: 'POST', headers: { origin, 'Content-Type': 'application/json', cookie }, body: JSON.stringify(payload) });
@@ -179,4 +179,15 @@ test('wrong current passwords are limited per account', async () => {
   const cookie = (await authAction(request(account), 'register')).headers.get('set-cookie')!.split(';')[0];
   for (let i = 0; i < 8; i++) assert.equal((await authAction(request({ currentPassword: `wrong-${i}`, newPassword: 'another-password' }, cookie), 'password')).status, 400);
   assert.equal((await authAction(request({ currentPassword: account.password, newPassword: 'another-password' }, cookie), 'password')).status, 429);
+});
+test('on Vercel the client IP is read from a request, plain headers, or the headers a page receives', () => {
+  const previous = process.env.VERCEL; process.env.VERCEL = '1';
+  try {
+    const header = { 'x-vercel-forwarded-for': '203.0.113.7' };
+    assert.equal(clientIp(new Request('https://elo.example/', { headers: header })), '203.0.113.7');
+    assert.equal(clientIp(new Headers(header)), '203.0.113.7');
+    // next/headers hands pages an object that answers get() but is not a Request, even if it carries a 'headers' key.
+    assert.equal(clientIp(Object.assign(new Headers(header), { headers: undefined })), '203.0.113.7');
+    assert.equal(clientIp(new Headers()), 'unknown');
+  } finally { if (previous === undefined) delete process.env.VERCEL; else process.env.VERCEL = previous; }
 });
