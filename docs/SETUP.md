@@ -149,4 +149,6 @@ Depois de publicar, teste: cadastrar → sair → entrar → conectar suas três
 
 Os commits representam mudanças reais e usam os horários reais da implementação. Para contabilização no perfil, o e-mail do autor precisa estar associado à sua conta; commits na branch principal atendem à parte de branch da regra. Em um repositório privado, habilite a exibição de contribuições privadas se quiser que apareçam no gráfico público.
 
+Use o endereço noreply do GitHub (`<id>+<login>@users.noreply.github.com`) como e-mail dos commits e ative em GitHub → Settings → Emails as opções **Keep my email address private** e **Block command line pushes that expose my email**. O CI recusa pull requests de branches deste repositório com commits que exponham um e-mail pessoal.
+
 Referência: [Critérios de contribuição do GitHub](https://docs.github.com/en/account-and-profile/how-tos/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/troubleshooting-missing-contributions).
