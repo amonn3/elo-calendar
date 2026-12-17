@@ -26,6 +26,17 @@ export async function exchangeToken(provider: Provider, params: Record<string, s
   if (typeof tokens.access_token !== 'string' || !Number.isFinite(Number(tokens.expires_in))) throw new AppError('Resposta de autorização inválida.', 502);
   return tokens;
 }
+// Disconnecting should also end the grant at the provider, not only forget the tokens here.
+// Google revokes the whole grant from either token: https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke
+// Microsoft identity platform has no per-token revocation endpoint; its refresh tokens stop working when the user removes elo under My Apps or they expire.
+// Best effort: a provider that is down or already revoked must never block the disconnect.
+export async function revokeToken(provider: Provider, token: string) {
+  if (provider !== 'google' || !token) return false;
+  try {
+    const response = await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token }), cache: 'no-store', signal: AbortSignal.timeout(5_000) });
+    return response.ok;
+  } catch { return false; }
+}
 export async function providerFetch<T>(provider: Provider, token: string, url: string, init: RequestInit = {}): Promise<T> {
   const parsed = new URL(url);
   const allowed = provider === 'google' ? ['www.googleapis.com', 'openidconnect.googleapis.com'] : ['graph.microsoft.com'];
