@@ -296,3 +296,4 @@ html{font-size:16px}
 .sidebar-backdrop{display:block;position:fixed;inset:0;z-index:30;background:#1d162633;opacity:0;pointer-events:none;transition:opacity .2s}
 .sidebar-open .sidebar-backdrop{opacity:1;pointer-events:auto}
 }
+.profile-password-submit{margin-top:16px}.profile-signout{margin-top:24px}.profile-signout+.logout-button{margin-top:8px}
