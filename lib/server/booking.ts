@@ -86,6 +86,19 @@ export const BOOKINGS_PER_LINK_PER_DAY = 20;
 export const BOOKINGS_PER_EMAIL_PER_DAY = 2;
 const LINK_FULL = 'Este link atingiu o limite de agendamentos de hoje. Tente novamente amanhã.';
 const EMAIL_FULL = 'Você já fez o máximo de agendamentos permitido neste link hoje.';
+// Only one booking per owner runs its check-and-hold step at a time; the lock expires on its own if a request dies midway.
+const OWNER_LOCK_MS = 15_000;
+async function withOwnerLock<T>(userId: string, work: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    await query('DELETE FROM booking_owner_locks WHERE expires_at <= $1', [Date.now()]);
+    const taken = await query('INSERT INTO booking_owner_locks (user_id, expires_at) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING user_id', [userId, Date.now() + OWNER_LOCK_MS]);
+    if (taken.length) break;
+    if (attempt >= 20) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  try { return await work(); }
+  finally { await query('DELETE FROM booking_owner_locks WHERE user_id = $1', [userId]); }
+}
 export async function book(request: Request, token: string) {
   try {
     assertSameOrigin(request);
