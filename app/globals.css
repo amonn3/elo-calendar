@@ -297,3 +297,12 @@ html{font-size:16px}
 .sidebar-open .sidebar-backdrop{opacity:1;pointer-events:auto}
 }
 .profile-password-submit{margin-top:16px}.profile-signout{margin-top:24px}.profile-signout+.logout-button{margin-top:8px}
+.top-actions .icon-button>.bell-count{position:absolute;top:-2px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--purple);color:#fff;font-size:0.625rem;font-weight:700;line-height:16px;text-align:center;border:2px solid var(--surface);box-sizing:content-box}
+.request-list{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.request-item{border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--surface-muted)}
+.request-item>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.request-item strong{font-size:0.9375rem}
+.request-item span{font-size:0.875rem;color:var(--ink);text-transform:none}
+.request-item small{font-size:0.75rem;color:var(--muted);overflow-wrap:anywhere}
+.request-item p{margin:6px 0 0;font-size:0.8125rem;color:var(--secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+.request-actions{display:flex;gap:8px;justify-content:flex-end}
