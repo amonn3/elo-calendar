@@ -69,6 +69,8 @@ No Microsoft Entra admin center:
 
 Para testar OAuth local com Microsoft, use uma URI de loopback permitida pelo Entra; se optar por `http://localhost:5173`, ajuste `APP_URL` e abra o elo nesse mesmo host, do login até o callback. Cookies de `localhost` e `127.0.0.1` são distintos. Em produção, use a URL HTTPS estável.
 
+Ao desconectar uma conta, o elo apaga os tokens e revoga o acesso no Google e no Calendly. A Microsoft não oferece revogação por token: o refresh token apagado deixa de ser usado pelo elo, e o usuário encerra a autorização de vez removendo o elo em [Meus Aplicativos](https://myapplications.microsoft.com/) (ou em [account.live.com/consent/Manage](https://account.live.com/consent/Manage) para contas pessoais).
+
 Referência: [Fluxo de autorização Microsoft](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow), [restrições de redirect URI](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url), [Microsoft Graph Calendar](https://learn.microsoft.com/en-us/graph/api/resources/calendar).
 
 ## 4.1 Calendly (opcional)
