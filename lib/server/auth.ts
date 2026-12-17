@@ -54,6 +54,12 @@ export async function authAction(request: Request, action: string) {
       if (token) await query('DELETE FROM sessions WHERE token_hash = $1', [digest(token)]);
       const response = json({ ok: true }); response.headers.set('Set-Cookie', sessionCookie('', 0)); return response;
     }
+    if (action === 'logout-all') {
+      // Ends every session of the account, this one included: the way out after a lost device or a shared computer.
+      const { user } = await requireSession(request);
+      await query('DELETE FROM sessions WHERE user_id = $1', [user.id]);
+      const response = json({ ok: true }); response.headers.set('Set-Cookie', sessionCookie('', 0)); return response;
+    }
     if (!['login', 'register'].includes(action)) throw new AppError('Ação desconhecida.', 404);
     const data = await body(request);
     const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
