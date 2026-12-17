@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { defangLinks } from '../booking-text.ts';
-import { zonedClock } from '../calendar.ts';
+import { type CalendarEvent, zonedClock } from '../calendar.ts';
 import { freeSlots, parseShareOptions, slotRange, toUtc, type ShareOptions, type Slot } from '../free-slots.ts';
 import { DEFAULT_LOCALE, type Locale, requestLocale } from '../i18n.ts';
 import { messages } from '../messages/index.ts';
@@ -12,7 +12,7 @@ import { digest, openToken, randomToken, sealToken, tokenContext } from './crypt
 import { query } from './database.ts';
 import { cacheSlots, cachedSlots, forgetSlots } from './slot-cache.ts';
 import { assertWritable, createEvent } from './event-actions.ts';
-import { requestedSlots, slotTaken, withOwnerLock } from './booking-lock.ts';
+import { hold, requestedSlots, slotTaken, withOwnerLock } from './booking-lock.ts';
 // Native booking links: the owner opens a day and time window, picks the calendar that receives the bookings, and shares /agendar/<token>.
 // The public page shows only free slots (never event titles); each booking re-checks every calendar before writing.
 type LinkRow = { id: string; user_id: string; token: string; title: string; duration: number; date_from: string; date_to: string; work_start: string; work_end: string; weekdays_only: number; account_id: string; locale: string; requires_approval: number; created_at: number };
@@ -80,9 +80,12 @@ export async function publicBooking(token: string, ip = 'local'): Promise<Public
     return { status: 'ok', title: row.title, owner: row.owner_name, duration: Number(row.duration), slots };
   } catch { return { status: 'error' }; }
 }
+// The event is written in the owner's language, chosen when the link was created.
+export function bookedEvent(link: { title: string; account_id: string; locale: string }, slot: { date: string; start: string; end: string }, name: string, email: string, note: string): CalendarEvent {
+  const t = messages[(link.locale as Locale) in messages ? link.locale as Locale : DEFAULT_LOCALE].booking;
+  return { id: '', accountId: link.account_id, title: t.eventTitle(link.title, name), date: slot.date, start: slot.start, end: slot.end, location: '', description: t.eventDescription(name, email, note) };
+}
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
-// Holds expire quickly: they only cover the moments before the new event shows up when the calendars are read again.
-const HOLD_MS = 2 * 60_000;
 // Daily caps count only bookings that were written, so failed or rejected attempts never use them up.
 const DAY_MS = 24 * 60 * 60_000;
 export const BOOKINGS_PER_LINK_PER_DAY = 20;
@@ -125,16 +128,14 @@ export async function book(request: Request, token: string) {
     if (Number(row.requires_approval)) return json(await requestApproval(row, slot, name, email, note, linkKey, emailKey), 202);
     const held = await withOwnerLock(row.user_id, async () => {
       if (await slotTaken(row.user_id, slot.date, slot.start, slot.end)) return false;
-      await query('INSERT INTO booking_holds (user_id,event_date,start_time,end_time,expires_at) VALUES ($1,$2,$3,$4,$5)', [row.user_id, slot.date, slot.start, slot.end, Date.now() + HOLD_MS]);
+      await hold(row.user_id, slot.date, slot.start, slot.end);
       return true;
     });
     if (!held) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
-    // The event is written in the owner's language, chosen when the link was created.
-    const t = messages[(row.locale as Locale) in messages ? row.locale as Locale : DEFAULT_LOCALE].booking;
     // The booker is invited, so the meeting lands on both sides; the owner organizes it from the link's calendar.
     let invited: boolean;
     try {
-      ({ invited } = await createEvent(row.user_id, { id: '', accountId: row.account_id, title: t.eventTitle(row.title, name), date: slot.date, start: slot.start, end: slot.end, location: '', description: t.eventDescription(name, email, note) }, [{ name, email }]));
+      ({ invited } = await createEvent(row.user_id, bookedEvent(row, slot, name, email, note), [{ name, email }]));
     } catch (error) {
       await query('DELETE FROM booking_holds WHERE user_id=$1 AND event_date=$2 AND start_time=$3 AND end_time=$4', [row.user_id, slot.date, slot.start, slot.end]);
       throw error instanceof AppError && error.status === 403 ? new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503) : error;
