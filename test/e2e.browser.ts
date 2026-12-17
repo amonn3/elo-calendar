@@ -73,6 +73,23 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   const signIn=(secret:string)=>evaluate(`document.querySelector('#email').value=${JSON.stringify(testEmail)};document.querySelector('#password').value=${JSON.stringify(secret)};document.querySelector('form').requestSubmit()`);
   await signIn(password);await waitFor("document.querySelector('.login-error')");
   await signIn(newPassword);await waitFor("location.pathname==='/' && document.querySelector('.onboarding-card')");
+  // Booking approval: bookings on an approval link become requests, which open on their own at the next visit and are answered there.
+  const calendarDay=(days:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Fortaleza'}).format(new Date(Date.now()+days*86_400_000));const tomorrow=calendarDay(1);
+  const report='Relatório de reuniões: 13/11 a 13/11/2026\nSex 13/11\n09h30–09h45 · Daily\nTotal: 1';
+  await evaluate(`(async()=>{const send=(method,data)=>fetch(method==='GET'?data:data.url,{method:method==='GET'?'GET':'POST',headers:{'Content-Type':'application/json'},body:method==='GET'?undefined:JSON.stringify(data.body)});
+   const calendar=await (await send('POST',{url:'/api/custom-calendars',body:{name:'Approval QA',color:'#7855d7',text:${JSON.stringify(report)}}})).json();
+   const link=await (await send('POST',{url:'/api/booking-links',body:{title:'Approval QA',duration:30,dateFrom:'${tomorrow}',dateTo:'${tomorrow}',workStart:'09:00',workEnd:'10:00',weekdaysOnly:false,accountId:'custom:'+calendar.id,requireApproval:true}})).json();
+   const token=new URL(link.url).pathname.split('/').pop();
+   for(const [start,name] of [['09:00','Rita Approve'],['09:30','Caio Reject']]){const r=await send('POST',{url:'/api/book/'+token,body:{date:'${tomorrow}',start,name,email:name.split(' ')[0].toLowerCase()+'@example.invalid'}});if(r.status!==202)throw new Error('booking answered '+r.status);}
+  })()`);
+  await send('Page.reload');await waitFor("document.querySelectorAll('.modal .request-item').length===2 && document.querySelector('.bell-count')?.textContent==='2'");
+  await screenshot('booking-requests');
+  const answerRequest=(name:string,label:string)=>evaluate(`[...document.querySelectorAll('.modal .request-item')].find(i=>i.textContent.includes(${JSON.stringify(name)})).querySelector('.request-actions').querySelectorAll('button')[${label==='Approve'?1:0}].click()`);
+  await answerRequest('Rita Approve','Approve');await waitFor("document.querySelectorAll('.modal .request-item').length===1 && document.querySelector('.toast')?.textContent.includes('Meeting approved')");
+  await answerRequest('Caio Reject','Reject');await waitFor("!document.querySelector('.modal .request-item') && document.querySelector('.modal .modal-description')?.textContent==='No pending requests.' && document.querySelector('.toast')?.textContent.includes('Request rejected')");
+  await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent==='Answer later').click()");await waitFor("!document.querySelector('.modal') && !document.querySelector('.bell-count')");
+  const booked=await evaluate(`fetch('/api/calendar?from=${tomorrow}&to=${calendarDay(2)}').then(r=>r.json()).then(r=>r.events.filter(e=>e.date==='${tomorrow}').map(e=>e.title+' '+e.start))`);
+  assert.deepEqual(booked,['Approval QA — Rita Approve 09:00']);
   await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
   await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent==='Sign out of every session').click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)"),401);

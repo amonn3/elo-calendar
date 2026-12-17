@@ -26,12 +26,18 @@ export const schema = [
  `CREATE TABLE IF NOT EXISTS booking_holds (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, event_date TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL, expires_at BIGINT NOT NULL)`,
  `CREATE INDEX IF NOT EXISTS booking_holds_owner_idx ON booking_holds(user_id, event_date)`,
  `CREATE TABLE IF NOT EXISTS booking_owner_locks (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL)`,
+ // Bookings waiting for the owner's approval. A pending request holds its slot until it is answered or expires (at the start of the slot or after 48 h);
+ // answered and expired requests are deleted, so the booker's name and e-mail are kept only while needed.
+ `CREATE TABLE IF NOT EXISTS booking_requests (id TEXT PRIMARY KEY, link_id TEXT NOT NULL REFERENCES booking_links(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, email TEXT NOT NULL, note TEXT NOT NULL, event_date TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL, status TEXT NOT NULL, expires_at BIGINT NOT NULL, created_at BIGINT NOT NULL)`,
+ `CREATE INDEX IF NOT EXISTS booking_requests_owner_idx ON booking_requests(user_id, event_date)`,
  `CREATE TABLE IF NOT EXISTS calendar_preferences (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, calendar_key TEXT NOT NULL, name TEXT, hue INTEGER, hidden INTEGER NOT NULL DEFAULT 0, updated_at BIGINT NOT NULL, PRIMARY KEY (user_id, calendar_key))`,
 ];
 // Columns added after a table first shipped. Neither SQLite nor every PostgreSQL path offers one portable ADD COLUMN IF NOT EXISTS, so a column that already exists is skipped by its error.
 export const alterations = [
  // Calendar colors moved from a fixed set of wheel hues to any #rrggbb; `hue` stays readable for preferences saved before.
  `ALTER TABLE calendar_preferences ADD COLUMN color TEXT`,
+ // Links created before approval existed keep booking straight into the calendar.
+ `ALTER TABLE booking_links ADD COLUMN requires_approval INTEGER NOT NULL DEFAULT 0`,
 ];
 type Run = (sql: string) => Promise<unknown>;
 export async function applySchema(run: Run) {

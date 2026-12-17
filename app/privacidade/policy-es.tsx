@@ -73,7 +73,9 @@ export function PolicyEs({ contact }: { contact: string }) {
         nombre y los horarios libres dentro del periodo que elegiste, nunca títulos ni detalles de tus eventos. El
         nombre, el correo y el mensaje de quien reserva van a la descripción del evento creado en la agenda que
         elegiste. Cuando esa agenda es de Google o Microsoft, quien reserva también entra como invitado y el proveedor
-        le envía la invitación por correo. Puedes desactivar el enlace en cualquier momento.
+        le envía la invitación por correo. Si el enlace exige tu aprobación, esos datos se guardan en elo solo mientras
+        la solicitud espera respuesta, y se borran cuando la apruebas o rechazas, o cuando vence. Puedes desactivar el
+        enlace en cualquier momento.
       </p>
       <p>
         <strong>Calendly.</strong> Si conectas Calendly, elo guarda los tokens de esa conexión cifrados y envía a
