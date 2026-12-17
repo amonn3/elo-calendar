@@ -73,7 +73,9 @@ export function PolicyPt({ contact }: { contact: string }) {
         seu nome e os horários livres dentro da janela que você escolheu, nunca títulos ou detalhes dos seus eventos.
         O nome, o e-mail e a mensagem de quem agenda vão para a descrição do evento criado na agenda que você escolheu.
         Quando essa agenda é do Google ou da Microsoft, quem agenda também entra como convidado e o provedor envia o
-        convite por e-mail. Você pode desativar o link a qualquer momento.
+        convite por e-mail. Se o link exigir sua aprovação, esses dados ficam guardados no elo só enquanto o pedido
+        espera resposta, e são apagados quando você aprova ou recusa, ou quando o pedido vence. Você pode desativar o
+        link a qualquer momento.
       </p>
       <p>
         <strong>Calendly.</strong> Se você conectar o Calendly, o elo guarda os tokens dessa conexão criptografados e

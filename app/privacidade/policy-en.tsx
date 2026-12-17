@@ -72,7 +72,9 @@ export function PolicyEn({ contact }: { contact: string }) {
         and the free times within the window you chose, never the titles or details of your events. The name, email
         and message of whoever books go into the description of the event created in the calendar you chose. When that
         calendar is a Google or Microsoft one, the person who booked is also added as a guest, and the provider emails
-        them the invitation. You can turn the link off at any time.
+        them the invitation. If the link requires your approval, these details are kept in elo only while the request
+        waits for an answer, and are deleted when you approve or reject it, or when it expires. You can turn the link
+        off at any time.
       </p>
       <p>
         <strong>Calendly.</strong> If you connect Calendly, elo keeps that connection’s tokens encrypted and sends
