@@ -91,3 +91,13 @@ test('sign-ups are capped per IP per hour', async () => {
     assert.equal(blocked.status, 429); assert.doesNotMatch((await blocked.json()).error, /15/);
   } finally { delete process.env.VERCEL; }
 });
+test('request bodies are limited in bytes, before and while reading', async () => {
+  const { body } = await import('../lib/server/config.ts');
+  const make = (text: string, headers: Record<string, string> = {}) => new Request(`${process.env.APP_URL}/api/x`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: text });
+  await assert.rejects(body(make('{}', { 'content-length': '999999' }), 100), (e: { status?: number }) => e.status === 413);
+  // 60 characters, 120 bytes: the limit counts bytes, not characters.
+  await assert.rejects(body(make(JSON.stringify({ v: 'é'.repeat(60) })), 100), (e: { status?: number }) => e.status === 413);
+  const stream = new ReadableStream({ start(c) { for (let i = 0; i < 50; i++) c.enqueue(new TextEncoder().encode('x'.repeat(1000))); c.close(); } });
+  await assert.rejects(body(new Request(`${process.env.APP_URL}/api/x`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: stream, duplex: 'half' } as RequestInit), 1000), (e: { status?: number }) => e.status === 413);
+  assert.deepEqual(await body(make(JSON.stringify({ ok: 'sim' })), 100), { ok: 'sim' });
+});
