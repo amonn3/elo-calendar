@@ -87,6 +87,13 @@ export async function publicBooking(token: string, ip = 'local'): Promise<Public
     return { status: 'ok', title: row.title, owner: row.owner_name, duration: Number(row.duration), slots };
   } catch { return { status: 'error' }; }
 }
+// The same data for a page that stays open: it asks again from time to time, so a rolling link moves to the next day without a reload.
+// It goes through the same per-IP limit and slot cache as a visit.
+const PAGE_STATUS = { ok: 200, gone: 404, limited: 429, error: 503 } as const;
+export async function publicSlots(request: Request, token: string) {
+  const page = await publicBooking(token, clientIp(request));
+  return json(page, PAGE_STATUS[page.status]);
+}
 // The event is written in the owner's language, chosen when the link was created.
 export function bookedEvent(link: { title: string; account_id: string; locale: string }, slot: { date: string; start: string; end: string }, name: string, email: string, note: string): CalendarEvent {
   const t = messages[(link.locale as Locale) in messages ? link.locale as Locale : DEFAULT_LOCALE].booking;
