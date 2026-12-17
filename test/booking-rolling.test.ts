@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { zonedClock } from '../lib/calendar.ts';
 import { authAction, getSession } from '../lib/server/auth.ts';
-import { createBookingLink, listBookingLinks, publicBooking } from '../lib/server/booking.ts';
+import { book, createBookingLink, listBookingLinks, publicBooking } from '../lib/server/booking.ts';
 import { query } from '../lib/server/database.ts';
 import { forgetSlots } from '../lib/server/slot-cache.ts';
 import { MAX_ROLLING_DAYS, ROLLING_DAYS, freeSlots, parseRollingDays, rollingWindow } from '../lib/free-slots.ts';
@@ -82,4 +82,15 @@ test('a link with fixed dates still ends on its last day',async()=>{
  assert.equal((await (await listBookingLinks(req('/api/booking-links',o.cookie,'GET'))).json()).links[0].rollingDays,0);
  mock.timers.enable({apis:['Date'],now:Date.now()+DAY});
  try{assert.equal((await publicBooking(tokenOf(url))).status,'gone');}finally{mock.timers.reset();}
+});
+test('a rolling link asks for approval unless the owner turns it off, and its bookings follow that choice',async()=>{
+ await query('DELETE FROM rate_limits');const o=await owner();const today=zonedClock(new Date()).date;const day=later(today,2);
+ const approval=await (await rollingLink(o)).json();
+ const direct=await (await rollingLink(o,{requireApproval:false})).json();
+ const links=(await (await listBookingLinks(req('/api/booking-links',o.cookie,'GET'))).json()).links as {id:string;requireApproval:boolean}[];
+ assert.equal(links.find(l=>l.id===approval.id)!.requireApproval,true);assert.equal(links.find(l=>l.id===direct.id)!.requireApproval,false);
+ const bookOn=(url:string,start:string,email:string)=>book(req(`/api/book/${tokenOf(url)}`,'','POST',{date:day,start,name:'Paula Portfolio',email,note:''}),tokenOf(url));
+ const pending=await bookOn(approval.url,'09:00','paula@example.com');assert.equal(pending.status,202);assert.equal((await pending.json()).pending,true);
+ const booked=await bookOn(direct.url,'10:00','pedro@example.com');assert.equal(booked.status,201);
+ assert.equal((await bookOn(direct.url,'09:00','outra@example.com')).status,409,'the pending request holds its slot on the other link too');
 });
