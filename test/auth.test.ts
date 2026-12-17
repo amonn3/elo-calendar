@@ -101,3 +101,25 @@ test('request bodies are limited in bytes, before and while reading', async () =
   await assert.rejects(body(new Request(`${process.env.APP_URL}/api/x`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: stream, duplex: 'half' } as RequestInit), 1000), (e: { status?: number }) => e.status === 413);
   assert.deepEqual(await body(make(JSON.stringify({ ok: 'sim' })), 100), { ok: 'sim' });
 });
+test('new password hashes use scrypt N=2^17 and store their cost', async () => {
+  const { needsRehash } = await import('../lib/server/crypto.ts');
+  const encoded = await hashPassword(payload.password);
+  assert.match(encoded, /^scrypt\$ln=17,r=8,p=1\$[a-f\d]{32}\$[a-f\d]{128}$/);
+  assert.equal(await verifyPassword(payload.password, encoded), true);
+  assert.equal(needsRehash(encoded), false);
+  assert.equal(await verifyPassword(payload.password, encoded.replace('ln=17', 'ln=99')), false);
+});
+test('old hashes still verify and are upgraded at the next successful login', async () => {
+  const { needsRehash } = await import('../lib/server/crypto.ts');
+  const { scryptSync, randomBytes } = await import('node:crypto');
+  const salt = randomBytes(16).toString('hex');
+  const legacy = `scrypt$${salt}$${scryptSync(payload.password, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex')}`;
+  assert.equal(await verifyPassword(payload.password, legacy), true); assert.equal(needsRehash(legacy), true);
+  await query('DELETE FROM rate_limits');
+  await query('UPDATE users SET password_hash = $1 WHERE email = $2', [legacy, payload.email]);
+  assert.equal((await authAction(request({ email: payload.email, password: 'the-wrong-password' }), 'login')).status, 401);
+  assert.equal((await query<{ password_hash: string }>('SELECT password_hash FROM users WHERE email = $1', [payload.email]))[0].password_hash, legacy);
+  assert.equal((await authAction(request({ email: payload.email, password: payload.password }), 'login')).status, 200);
+  const [row] = await query<{ password_hash: string }>('SELECT password_hash FROM users WHERE email = $1', [payload.email]);
+  assert.match(row.password_hash, /^scrypt\$ln=17,/); assert.equal(await verifyPassword(payload.password, row.password_hash), true);
+});
