@@ -6,6 +6,14 @@ O projeto já tem cadastro e login por e-mail/senha. Rode `npm ci` e `npm run de
 
 O SQLite em `.data/elo.sqlite` serve somente ao desenvolvimento. Não apague esse arquivo se quiser conservar os usuários e conexões locais. A chave `TOKEN_ENCRYPTION_KEY` deve continuar a mesma para ler conexões já cadastradas; gerar outra chave exige reconectar as contas.
 
+### Rotação da chave de criptografia
+
+Os tokens são gravados como `v<versão>.…`, amarrados à tabela, à linha e à coluna onde ficam. Para trocar a chave sem desconectar ninguém:
+
+1. Gere uma chave nova e cadastre-a como `TOKEN_ENCRYPTION_KEY_V2` (mantenha `TOKEN_ENCRYPTION_KEY`, que é a versão 1).
+2. Defina `TOKEN_ENCRYPTION_KEY_VERSION=2`. Valores novos passam a usar a versão 2; os antigos continuam abrindo com a versão 1.
+3. Os tokens são regravados a cada renovação de acesso (cerca de uma hora) e os links de agendamento expiram em até 31 dias. Contas paradas podem guardar valores antigos por mais tempo: antes de remover a versão 1, confira no banco que nenhum token começa com `v1.` ou está sem prefixo de versão.
+
 ## 2. Banco de produção
 
 Crie um PostgreSQL, por exemplo pelo marketplace da Vercel. Copie a URL de conexão para `DATABASE_URL` nas variáveis de ambiente do projeto Vercel. Prefira a URL com pool de conexões fornecida pelo serviço. Preserve os parâmetros TLS da URL.
