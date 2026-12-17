@@ -80,7 +80,7 @@ export const en:Messages={
   intro:(owner:string,duration:number)=>`Pick a free time to talk with ${owner}. Each meeting lasts ${duration} minutes.`,timezone:'Times in Brasília time (GMT−3).',
   noSlots:'There are no free times on this link right now.',limited:'Too many visits to this link in a short time. Wait a few minutes and reload the page.',gone:'This booking link does not exist or has ended.',error:'Could not load the times right now. Try again in a moment.',
   pick:'Pick a time',name:'Your name',email:'Your email',note:'Message',optional:'optional',notePlaceholder:'Anything that helps prepare the meeting?',confirm:'Confirm time',confirming:'Confirming…',
-  selected:(date:string,start:string,end:string)=>`${date}, ${start} to ${end}`,doneTitle:'Time confirmed.',done:(date:string)=>`All set for ${date}. The appointment is already on the calendar.`,change:'Change time',failed:'Could not confirm. Please try again.',poweredBy:'Booked with elo',
+  selected:(date:string,start:string,end:string)=>`${date}, ${start} to ${end}`,doneTitle:'Time confirmed.',done:(date:string)=>`All set for ${date}. The appointment is already on the calendar.`,invited:(email:string)=>`The invitation was sent to ${email}. Accept it from the email to add the meeting to your calendar too.`,change:'Change time',failed:'Could not confirm. Please try again.',poweredBy:'Booked with elo',
   eventTitle:(title:string,name:string)=>`${title} — ${name}`,eventDescription:(name:string,email:string,note:string)=>`Booked through an elo link.\nName: ${name}\nEmail: ${email}${note?`\n\n${note}`:''}`,
  },
  report:{

@@ -72,7 +72,8 @@ export function PolicyEs({ contact }: { contact: string }) {
         <strong>Enlaces de reserva.</strong> Si creas un enlace de reserva de elo, quien tenga el enlace solo ve tu
         nombre y los horarios libres dentro del periodo que elegiste, nunca títulos ni detalles de tus eventos. El
         nombre, el correo y el mensaje de quien reserva van a la descripción del evento creado en la agenda que
-        elegiste. Puedes desactivar el enlace en cualquier momento.
+        elegiste. Cuando esa agenda es de Google o Microsoft, quien reserva también entra como invitado y el proveedor
+        le envía la invitación por correo. Puedes desactivar el enlace en cualquier momento.
       </p>
       <p>
         <strong>Calendly.</strong> Si conectas Calendly, elo guarda los tokens de esa conexión cifrados y envía a
