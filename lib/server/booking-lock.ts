@@ -1,3 +1,4 @@
+import type { CalendarEvent } from '../calendar.ts';
 import { AppError } from './config.ts';
 import { query } from './database.ts';
 // Only one booking per owner runs its check-and-hold step at a time; the lock expires on its own if a request dies midway.
@@ -14,8 +15,18 @@ export async function withOwnerLock<T>(userId: string, work: () => Promise<T>): 
   finally { await query('DELETE FROM booking_owner_locks WHERE user_id = $1', [userId]); }
 }
 // A hold covers the whole slot, so any overlapping booking is refused, even from another link with a different duration.
-// Call it inside withOwnerLock.
+// Requests waiting for the owner's approval hold their slot the same way, until they are answered or expire. Call it inside withOwnerLock.
 export async function slotTaken(userId: string, date: string, start: string, end: string) {
+  await forgetExpired();
+  const overlap = 'user_id=$1 AND event_date=$2 AND start_time < $3 AND end_time > $4';
+  return (await query(`SELECT 1 FROM booking_holds WHERE ${overlap} UNION ALL SELECT 1 FROM booking_requests WHERE ${overlap}`, [userId, date, end, start])).length > 0;
+}
+export async function forgetExpired() {
   await query('DELETE FROM booking_holds WHERE expires_at <= $1', [Date.now()]);
-  return (await query('SELECT 1 FROM booking_holds WHERE user_id=$1 AND event_date=$2 AND start_time < $3 AND end_time > $4', [userId, date, end, start])).length > 0;
+  await query("DELETE FROM booking_requests WHERE expires_at <= $1 AND status='pending'", [Date.now()]);
+}
+// Pending requests, shaped like calendar events so the public page leaves their slots out.
+export async function requestedSlots(userId: string, from: string, to: string): Promise<CalendarEvent[]> {
+  const rows = await query<{ id: string; event_date: string; start_time: string; end_time: string }>('SELECT id,event_date,start_time,end_time FROM booking_requests WHERE user_id=$1 AND event_date >= $2 AND event_date < $3 AND expires_at > $4', [userId, from, to, Date.now()]);
+  return rows.map(r => ({ id: `request:${r.id}`, title: '', date: r.event_date, start: r.start_time, end: r.end_time, accountId: '', location: '', description: '' }));
 }
