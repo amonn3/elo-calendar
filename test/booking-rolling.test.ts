@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { zonedClock } from '../lib/calendar.ts';
 import { authAction, getSession } from '../lib/server/auth.ts';
-import { book, createBookingLink, listBookingLinks, publicBooking } from '../lib/server/booking.ts';
+import { book, createBookingLink, listBookingLinks, publicBooking, publicSlots } from '../lib/server/booking.ts';
 import { query } from '../lib/server/database.ts';
 import { forgetSlots } from '../lib/server/slot-cache.ts';
 import { MAX_ROLLING_DAYS, ROLLING_DAYS, freeSlots, parseRollingDays, rollingWindow } from '../lib/free-slots.ts';
@@ -93,4 +93,14 @@ test('a rolling link asks for approval unless the owner turns it off, and its bo
  const pending=await bookOn(approval.url,'09:00','paula@example.com');assert.equal(pending.status,202);assert.equal((await pending.json()).pending,true);
  const booked=await bookOn(direct.url,'10:00','pedro@example.com');assert.equal(booked.status,201);
  assert.equal((await bookOn(direct.url,'09:00','outra@example.com')).status,409,'the pending request holds its slot on the other link too');
+});
+test('an open page can ask for the slots again, and they move to the next day',async()=>{
+ await query('DELETE FROM rate_limits');const o=await owner();const today=zonedClock(new Date()).date;
+ const {id,url}=await (await rollingLink(o)).json();const token=tokenOf(url);
+ const read=async()=>{forgetSlots(id);const response=await publicSlots(req(`/api/book/${token}`,'','GET'),token);return {status:response.status,body:await response.json()};};
+ const now=await read();assert.equal(now.status,200);assert.equal(now.body.slots.at(-1).date,later(today,15));
+ assert.equal(JSON.stringify(now.body).includes(o.accountId),false,'only what the public page already shows');
+ mock.timers.enable({apis:['Date'],now:Date.now()+DAY});
+ try{assert.equal((await read()).body.slots.at(-1).date,later(today,16));}finally{mock.timers.reset();}
+ const missing='x'.repeat(43);assert.equal((await publicSlots(req(`/api/book/${missing}`,'','GET'),missing)).status,404);
 });
