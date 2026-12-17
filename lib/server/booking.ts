@@ -8,7 +8,7 @@ import { attemptsOf, clientIp, limit, recordAttempt, requireSession } from './au
 import { busyEvents } from './busy.ts';
 import { validateTitle } from './calendly.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
-import { decrypt, digest, encrypt, randomToken } from './crypto.ts';
+import { digest, openToken, randomToken, sealToken, tokenContext } from './crypto.ts';
 import { query } from './database.ts';
 import { cacheSlots, cachedSlots, forgetSlots } from './slot-cache.ts';
 import { assertWritable, createEvent } from './event-actions.ts';
@@ -18,7 +18,7 @@ type LinkRow = { id: string; user_id: string; token: string; title: string; dura
 const TOKEN = /^[\w-]{43}$/;
 const bookingUrl = (token: string) => `${appOrigin()}/agendar/${token}`;
 const optionsOf = (row: LinkRow): ShareOptions => ({ duration: Number(row.duration), dateFrom: row.date_from, dateTo: row.date_to, workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)) });
-const publicLink = (row: LinkRow) => ({ id: row.id, url: bookingUrl(decrypt(row.token)), title: row.title, duration: Number(row.duration), dateFrom: row.date_from, dateTo: row.date_to, workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)), accountId: row.account_id });
+const publicLink = (row: LinkRow) => ({ id: row.id, url: bookingUrl(openToken(row.token, tokenContext('booking_links', row.id, 'token'))), title: row.title, duration: Number(row.duration), dateFrom: row.date_from, dateTo: row.date_to, workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)), accountId: row.account_id });
 export async function createBookingLink(request: Request) {
   try {
     assertSameOrigin(request); const { user } = await requireSession(request); const data = await body(request);
@@ -30,7 +30,7 @@ export async function createBookingLink(request: Request) {
     await assertWritable(user.id, accountId);
     const token = randomToken(); const id = randomUUID();
     await query('INSERT INTO booking_links (id,user_id,token_hash,token,title,duration,date_from,date_to,work_start,work_end,weekdays_only,account_id,locale,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
-      [id, user.id, digest(token), encrypt(token), title, options.duration, options.dateFrom, options.dateTo, options.workStart, options.workEnd, options.weekdaysOnly ? 1 : 0, accountId, requestLocale(request), Date.now()]);
+      [id, user.id, digest(token), sealToken(token, tokenContext('booking_links', id, 'token')), title, options.duration, options.dateFrom, options.dateTo, options.workStart, options.workEnd, options.weekdaysOnly ? 1 : 0, accountId, requestLocale(request), Date.now()]);
     return json({ id, url: bookingUrl(token) }, 201);
   } catch (error) { return failure(error, request); }
 }
