@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { AppError, assertSameOrigin, body, failure, json } from './config.ts';
-import { digest, hashPassword, randomToken, verifyPassword } from './crypto.ts';
+import { digest, hashPassword, needsRehash, randomToken, verifyPassword } from './crypto.ts';
 import { query } from './database.ts';
 const SESSION_AGE = 7 * 24 * 60 * 60 * 1000;
 const LOGIN_FAILURES = 8;
 const REGISTRATIONS_PER_HOUR = 10;
+const PASSWORD_INVALID = 'Informe a senha atual e uma nova senha com 12 a 128 caracteres.';
 const REGISTER_FAILED = 'Não foi possível criar a conta com esses dados. Confira as informações ou, se você já tem conta, use Entrar.';
 export const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-elo-session' : 'elo-session';
 export type User = { id: string; email: string; name: string };
@@ -54,6 +55,31 @@ export async function authAction(request: Request, action: string) {
       if (token) await query('DELETE FROM sessions WHERE token_hash = $1', [digest(token)]);
       const response = json({ ok: true }); response.headers.set('Set-Cookie', sessionCookie('', 0)); return response;
     }
+    if (action === 'logout-all') {
+      // Ends every session of the account, this one included: the way out after a lost device or a shared computer.
+      const { user } = await requireSession(request);
+      await query('DELETE FROM sessions WHERE user_id = $1', [user.id]);
+      const response = json({ ok: true }); response.headers.set('Set-Cookie', sessionCookie('', 0)); return response;
+    }
+    if (action === 'password') {
+      const { user, sessionHash } = await requireSession(request);
+      const data = await body(request);
+      const current = typeof data.currentPassword === 'string' ? data.currentPassword : '';
+      const next = typeof data.newPassword === 'string' ? data.newPassword : '';
+      if (!current || current.length > 128 || next.length < 12 || next.length > 128) throw new AppError(PASSWORD_INVALID);
+      if (current === next) throw new AppError('A nova senha precisa ser diferente da atual.');
+      // A stolen session must not be enough to guess the password, so failures count per account like logins do.
+      const failures = `password-failure:${user.id}`;
+      await assertBelow(failures, LOGIN_FAILURES);
+      const [row] = await query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [user.id]);
+      // 400, not 401: the session is still valid, and the app reads 401 as an expired session.
+      if (!row || !await verifyPassword(current, row.password_hash)) { await recordAttempt(failures); throw new AppError('A senha atual está incorreta.'); }
+      await clearAttempts(failures);
+      await query('UPDATE users SET password_hash = $1 WHERE id = $2', [await hashPassword(next), user.id]);
+      // Whoever knew the old password may hold another session: keep only the one that made the change.
+      await query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [user.id, sessionHash]);
+      return json({ ok: true });
+    }
     if (!['login', 'register'].includes(action)) throw new AppError('Ação desconhecida.', 404);
     const data = await body(request);
     const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
@@ -91,6 +117,8 @@ export async function authAction(request: Request, action: string) {
       const valid = row ? await verifyPassword(password, row.password_hash) : (await hashPassword(password), false);
       if (!row || !valid) { await recordAttempt(failures); throw new AppError('E-mail ou senha incorretos.', 401); }
       await clearAttempts(failures);
+      // The password is known only now, so this is the moment to move an old hash to the current cost.
+      if (needsRehash(row.password_hash)) await query('UPDATE users SET password_hash = $1 WHERE id = $2', [await hashPassword(password), row.id]);
       user = { id: row.id, email: row.email, name: row.name };
     }
     const token = randomToken();

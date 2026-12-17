@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
-// Baseline hardening for every route. A full script CSP would need per-request nonces
-// (the theme bootstrap in app/layout.tsx is inline), so only framing is restricted here.
+// Baseline hardening for every route, API included. Rendered pages also get a nonce-based script CSP from proxy.ts;
+// browsers enforce both policies, and this one only adds framing and base/form restrictions.
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },

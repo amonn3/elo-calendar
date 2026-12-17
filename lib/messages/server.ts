@@ -69,6 +69,9 @@ const SERVER_MESSAGES:Record<string,Translation>={
  'Solicitação muito grande.':{en:'Request too large.',es:'Solicitud demasiado grande.'},
  'Use uma cor no formato #rrggbb.':{en:'Use a color in the #rrggbb format.',es:'Usa un color en formato #rrggbb.'},
  'Visibilidade inválida.':{en:'Invalid visibility.',es:'Visibilidad no válida.'},
+ 'Informe a senha atual e uma nova senha com 12 a 128 caracteres.':{en:'Enter your current password and a new one with 12 to 128 characters.',es:'Introduce tu contraseña actual y una nueva con 12 a 128 caracteres.'},
+ 'A nova senha precisa ser diferente da atual.':{en:'The new password must be different from the current one.',es:'La nueva contraseña debe ser distinta de la actual.'},
+ 'A senha atual está incorreta.':{en:'The current password is incorrect.',es:'La contraseña actual es incorrecta.'},
 };
 export function translateServerMessage(message:string,locale:Locale){return locale==='pt'?message:SERVER_MESSAGES[message]?.[locale]??message;}
 export const SERVER_MESSAGE_SOURCES=Object.keys(SERVER_MESSAGES);

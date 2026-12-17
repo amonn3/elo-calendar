@@ -21,7 +21,11 @@ export const schema = [
  `CREATE TABLE IF NOT EXISTS booking_links (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE, token TEXT NOT NULL, title TEXT NOT NULL, duration INTEGER NOT NULL, date_from TEXT NOT NULL, date_to TEXT NOT NULL, work_start TEXT NOT NULL, work_end TEXT NOT NULL, weekdays_only INTEGER NOT NULL, account_id TEXT NOT NULL, locale TEXT NOT NULL, created_at BIGINT NOT NULL)`,
  `CREATE INDEX IF NOT EXISTS booking_links_user_idx ON booking_links(user_id)`,
  // Short-lived lock so two visitors cannot take the same slot at the same moment.
- `CREATE TABLE IF NOT EXISTS booking_locks (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, event_date TEXT NOT NULL, start_time TEXT NOT NULL, expires_at BIGINT NOT NULL, PRIMARY KEY (user_id, event_date, start_time))`,
+ // Replaced by booking_holds, which also store the end of the slot.
+ `DROP TABLE IF EXISTS booking_locks`,
+ `CREATE TABLE IF NOT EXISTS booking_holds (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, event_date TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL, expires_at BIGINT NOT NULL)`,
+ `CREATE INDEX IF NOT EXISTS booking_holds_owner_idx ON booking_holds(user_id, event_date)`,
+ `CREATE TABLE IF NOT EXISTS booking_owner_locks (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL)`,
  `CREATE TABLE IF NOT EXISTS calendar_preferences (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, calendar_key TEXT NOT NULL, name TEXT, hue INTEGER, hidden INTEGER NOT NULL DEFAULT 0, updated_at BIGINT NOT NULL, PRIMARY KEY (user_id, calendar_key))`,
 ];
 // Columns added after a table first shipped. Neither SQLite nor every PostgreSQL path offers one portable ADD COLUMN IF NOT EXISTS, so a column that already exists is skipped by its error.

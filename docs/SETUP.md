@@ -6,6 +6,14 @@ O projeto já tem cadastro e login por e-mail/senha. Rode `npm ci` e `npm run de
 
 O SQLite em `.data/elo.sqlite` serve somente ao desenvolvimento. Não apague esse arquivo se quiser conservar os usuários e conexões locais. A chave `TOKEN_ENCRYPTION_KEY` deve continuar a mesma para ler conexões já cadastradas; gerar outra chave exige reconectar as contas.
 
+### Rotação da chave de criptografia
+
+Os tokens são gravados como `v<versão>.…`, amarrados à tabela, à linha e à coluna onde ficam. Para trocar a chave sem desconectar ninguém:
+
+1. Gere uma chave nova e cadastre-a como `TOKEN_ENCRYPTION_KEY_V2` (mantenha `TOKEN_ENCRYPTION_KEY`, que é a versão 1).
+2. Defina `TOKEN_ENCRYPTION_KEY_VERSION=2`. Valores novos passam a usar a versão 2; os antigos continuam abrindo com a versão 1.
+3. Os tokens são regravados a cada renovação de acesso (cerca de uma hora) e os links de agendamento expiram em até 31 dias. Contas paradas podem guardar valores antigos por mais tempo: antes de remover a versão 1, confira no banco que nenhum token começa com `v1.` ou está sem prefixo de versão.
+
 ## 2. Banco de produção
 
 Crie um PostgreSQL, por exemplo pelo marketplace da Vercel. Copie a URL de conexão para `DATABASE_URL` nas variáveis de ambiente do projeto Vercel. Prefira a URL com pool de conexões fornecida pelo serviço. Preserve os parâmetros TLS da URL.
@@ -60,6 +68,8 @@ No Microsoft Entra admin center:
 5. Reinicie/republique e conecte a conta pelo elo.
 
 Para testar OAuth local com Microsoft, use uma URI de loopback permitida pelo Entra; se optar por `http://localhost:5173`, ajuste `APP_URL` e abra o elo nesse mesmo host, do login até o callback. Cookies de `localhost` e `127.0.0.1` são distintos. Em produção, use a URL HTTPS estável.
+
+Ao desconectar uma conta, o elo apaga os tokens e revoga o acesso no Google e no Calendly. A Microsoft não oferece revogação por token: o refresh token apagado deixa de ser usado pelo elo, e o usuário encerra a autorização de vez removendo o elo em [Meus Aplicativos](https://myapplications.microsoft.com/) (ou em [account.live.com/consent/Manage](https://account.live.com/consent/Manage) para contas pessoais).
 
 Referência: [Fluxo de autorização Microsoft](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow), [restrições de redirect URI](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url), [Microsoft Graph Calendar](https://learn.microsoft.com/en-us/graph/api/resources/calendar).
 
@@ -138,5 +148,7 @@ Depois de publicar, teste: cadastrar → sair → entrar → conectar suas três
 ## 6. Contribuições no GitHub
 
 Os commits representam mudanças reais e usam os horários reais da implementação. Para contabilização no perfil, o e-mail do autor precisa estar associado à sua conta; commits na branch principal atendem à parte de branch da regra. Em um repositório privado, habilite a exibição de contribuições privadas se quiser que apareçam no gráfico público.
+
+Use o endereço noreply do GitHub (`<id>+<login>@users.noreply.github.com`) como e-mail dos commits e ative em GitHub → Settings → Emails as opções **Keep my email address private** e **Block command line pushes that expose my email**. O CI recusa pull requests de branches deste repositório com commits que exponham um e-mail pessoal.
 
 Referência: [Critérios de contribuição do GitHub](https://docs.github.com/en/account-and-profile/how-tos/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/troubleshooting-missing-contributions).

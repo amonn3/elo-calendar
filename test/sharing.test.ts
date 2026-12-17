@@ -4,9 +4,10 @@ import { type CalendarEvent, zonedClock } from '../lib/calendar.ts';
 import { MAX_SPOTS, freeSlots, isDateKey, parseShareOptions, shiftDateKey, slotRange, toUtc } from '../lib/free-slots.ts';
 import { authAction, getSession } from '../lib/server/auth.ts';
 import { book, createBookingLink, deleteBookingLink, listBookingLinks, publicBooking } from '../lib/server/booking.ts';
-import { calendlyAccessToken, finishCalendly, getCalendly, shareFreeTimes, startCalendly } from '../lib/server/calendly.ts';
+import { calendlyAccessToken, disconnectCalendly, finishCalendly, getCalendly, shareFreeTimes, startCalendly } from '../lib/server/calendly.ts';
 import { listCustomCalendars } from '../lib/server/custom-calendars.ts';
-import { decrypt } from '../lib/server/crypto.ts';
+import { openToken, tokenContext } from '../lib/server/crypto.ts';
+const openCalendlyRefresh=(userId:string,value:string)=>openToken(value,tokenContext('calendly_connections',userId,'refresh_token'));
 import { query } from '../lib/server/database.ts';
 const base='http://127.0.0.1:5173';
 const req=(path:string,cookie='',method='POST',data?:unknown,headers:Record<string,string>={})=>new Request(base+path,{method,headers:{origin:base,cookie,'Content-Type':'application/json',...headers},...(data?{body:JSON.stringify(data)}:{})});
@@ -100,13 +101,13 @@ test('Calendly connection uses PKCE, stores encrypted tokens and creates a link 
   assert.match((await finishCalendly(req(callback,cookie,'GET'))).headers.get('location')!,/calendly_error/);
   assert.match((await finishCalendly(req(callback,`${cookie}; ${browser}`,'GET'))).headers.get('location')!,/calendly=connected/);
   assert.match((await finishCalendly(req(callback,`${cookie}; ${browser}`,'GET'))).headers.get('location')!,/calendly_error/);
-  const row=(await getCalendly(userId))!;assert.notEqual(row.access_token,'cal-access');assert.equal(decrypt(row.refresh_token),'cal-refresh-1');
+  const row=(await getCalendly(userId))!;assert.notEqual(row.access_token,'cal-access');assert.match(row.refresh_token,/^v1\./);assert.equal(openCalendlyRefresh(userId,row.refresh_token),'cal-refresh-1');
   // Expired token: the single-use refresh token is replaced by the new one before the link is created.
   await query('UPDATE calendly_connections SET expires_at=0 WHERE user_id=$1',[userId]);
   const day=plus(today(),1);
   const response=await shareFreeTimes(req('/api/calendly/share',cookie,'POST',{title:'Papo',duration:30,dateFrom:day,dateTo:day,workStart:'09:00',workEnd:'11:00',weekdaysOnly:false}));
   assert.equal(response.status,201);assert.equal((await response.json()).url,'https://calendly.com/d/abc/conversa');
-  assert.equal(decrypt((await getCalendly(userId))!.refresh_token),'cal-refresh-2');assert.equal(tokenCalls,2);
+  assert.equal(openCalendlyRefresh(userId,(await getCalendly(userId))!.refresh_token),'cal-refresh-2');assert.equal(tokenCalls,2);
   const body=sent as unknown as {host:string;duration:number;date_setting:{type:string;spots:{start_time:string;end_time:string}[]}};
   assert.equal(body.host,'https://api.calendly.com/users/U1');assert.equal(body.duration,30);assert.equal(body.date_setting.type,'spots');
   // 09:00–09:30 is taken by the event booked earlier through the native link (09:30) and the busy event (09:00).
@@ -116,6 +117,16 @@ test('Calendly connection uses PKCE, stores encrypted tokens and creates a link 
  }finally{globalThis.fetch=remoteFetch;}
 });
 
+test('disconnecting Calendly revokes the refresh token with the client credentials',async()=>{
+ const remoteFetch=globalThis.fetch;let sent:URLSearchParams|null=null;
+ globalThis.fetch=(async(input:RequestInfo|URL,init?:RequestInit)=>{assert.equal(String(input),'https://auth.calendly.com/oauth/revoke');sent=new URLSearchParams(String(init?.body));return Response.json({});}) as typeof fetch;
+ try{
+  assert.equal((await disconnectCalendly(req('/api/calendly',cookie,'DELETE'))).status,200);
+  assert.equal(await getCalendly(userId),null);
+  const params=sent as unknown as URLSearchParams;
+  assert.equal(params.get('token'),'cal-refresh-2');assert.equal(params.get('client_id'),'calendly-client');assert.equal(params.get('client_secret'),'calendly-secret');
+ }finally{globalThis.fetch=remoteFetch;}
+});
 test('a cleared or impossible date is not a date key',()=>{
  assert.equal(isDateKey('2026-12-16'),true);assert.equal(isDateKey('2028-02-29'),true);
  assert.equal(isDateKey(''),false);assert.equal(isDateKey('2026-02-30'),false);assert.equal(isDateKey('2026-13-01'),false);assert.equal(isDateKey('0000-00-00'),false);assert.equal(isDateKey('16/12/2026'),false);
@@ -170,4 +181,18 @@ test('public booking page views are limited per IP',async()=>{
  for(let i=0;i<PAGE_VIEWS_PER_IP;i++)assert.notEqual((await publicBooking('x'.repeat(43),'192.0.2.9')).status,'limited');
  assert.equal((await publicBooking('x'.repeat(43),'192.0.2.9')).status,'limited');
  assert.equal((await publicBooking('x'.repeat(43),'192.0.2.10')).status,'gone');
+});
+test('simultaneous bookings on links with different durations cannot overlap',async()=>{
+ await query('DELETE FROM rate_limits');
+ const day=plus(today(),5);const make=async(duration:number)=>{const created=await (await createBookingLink(req('/api/booking-links',cookie,'POST',{title:`Dur ${duration}`,duration,dateFrom:day,dateTo:day,workStart:'10:00',workEnd:'12:00',weekdaysOnly:false,accountId}))).json();return new URL(created.url).pathname.split('/').pop()!;};
+ const hour=await make(60);const half=await make(30);
+ const [a,b]=await Promise.all([
+  book(req(`/api/book/${hour}`,'','POST',{date:day,start:'10:00',name:'Long Guest',email:'long@example.com'}),hour),
+  book(req(`/api/book/${half}`,'','POST',{date:day,start:'10:30',name:'Short Guest',email:'short@example.com'}),half),
+ ]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ const {events}=await listCustomCalendars(userId,day,plus(day,1));assert.equal(events.filter(e=>e.start<'11:00'&&e.end>'10:00').length,1);
+ // A slot that does not overlap is still accepted right away.
+ assert.equal((await book(req(`/api/book/${half}`,'','POST',{date:day,start:'11:30',name:'Later Guest',email:'later@example.com'}),half)).status,201);
+ assert.equal((await query('SELECT user_id FROM booking_owner_locks')).length,0);
 });

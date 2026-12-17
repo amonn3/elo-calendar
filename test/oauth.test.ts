@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { authAction, getSession } from '../lib/server/auth.ts';
-import { startConnection, finishConnection, listConnections, ownedConnection, accessToken } from '../lib/server/connections.ts';
+import { startConnection, finishConnection, listConnections, ownedConnection, accessToken, removeConnection } from '../lib/server/connections.ts';
 import { eventAction } from '../lib/server/event-actions.ts';
 import { calendarKey, listCalendars, listEvents } from '../lib/server/calendar-sync.ts';
 import { query } from '../lib/server/database.ts';
-import { decrypt } from '../lib/server/crypto.ts';
+import { openToken, tokenContext } from '../lib/server/crypto.ts';
+const openRefresh=(id:string,value:string)=>openToken(value,tokenContext('calendar_connections',id,'refresh_token'));
 const base='http://127.0.0.1:5173';
 const req=(path:string,cookie='',method='POST',data?:unknown)=>new Request(base+path,{method,headers:{origin:base,cookie,'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
 let cookie='';let userId='';let connectionId='';
@@ -29,7 +30,7 @@ test('PKCE authorization is bound to the browser/session, cannot be replayed, an
  }) as typeof fetch;
  try{
   const response=await finishConnection(req(callback,`${cookie}; ${browserCookie}`,'GET'),'google');assert.match(response.headers.get('location')!,/connected=1/);
-  const [connection]=await listConnections(userId);connectionId=connection.id;assert.notEqual(connection.access_token,'provider-access-token');assert.equal(decrypt(connection.refresh_token),'provider-refresh-token');
+  const [connection]=await listConnections(userId);connectionId=connection.id;assert.notEqual(connection.access_token,'provider-access-token');assert.match(connection.refresh_token,/^v1\./);assert.equal(openRefresh(connection.id,connection.refresh_token),'provider-refresh-token');
   const replay=await finishConnection(req(callback,`${cookie}; ${browserCookie}`,'GET'),'google');assert.match(replay.headers.get('location')!,/connection_error/);assert.equal((await listConnections(userId)).length,1);
  }finally{globalThis.fetch=remoteFetch;}
 });
@@ -62,5 +63,23 @@ test('provider calendars, pagination, recurring instances and event writes use t
 test('expired access tokens are refreshed and rotated credentials stay encrypted',async()=>{
  await query('UPDATE calendar_connections SET expires_at=$1 WHERE id=$2',[0,connectionId]);
  globalThis.fetch=(async()=>Response.json({access_token:'renewed-access',refresh_token:'rotated-refresh',expires_in:3600})) as typeof fetch;
- try{assert.equal(await accessToken(await ownedConnection(userId,connectionId)),'renewed-access');assert.equal(decrypt((await ownedConnection(userId,connectionId)).refresh_token),'rotated-refresh');}finally{globalThis.fetch=remoteFetch;}
+ try{assert.equal(await accessToken(await ownedConnection(userId,connectionId)),'renewed-access');assert.equal(openRefresh(connectionId,(await ownedConnection(userId,connectionId)).refresh_token),'rotated-refresh');}finally{globalThis.fetch=remoteFetch;}
+});
+test('an unknown provider in the callback path never reaches a Set-Cookie header',async()=>{
+ const forged=await finishConnection(req('/api/connections/x/callback?state=s',cookie,'GET'),'evil; Domain=attacker.example');
+ assert.match(forged.headers.get('location')!,/connection_error/);assert.equal(forged.headers.get('set-cookie'),null);
+ const known=await finishConnection(req('/api/connections/google/callback?state=s',cookie,'GET'),'google');
+ assert.match(known.headers.get('set-cookie')!,/^elo-oauth-google=; /);
+});
+test('removing a Google connection revokes its refresh token at Google and forgets it even when Google fails',async()=>{
+ const revoked:string[]=[];
+ globalThis.fetch=(async(input:RequestInfo|URL,init?:RequestInit)=>{
+  assert.equal(String(input),'https://oauth2.googleapis.com/revoke');revoked.push(new URLSearchParams(String(init?.body)).get('token')!);
+  return new Response('unavailable',{status:503});
+ }) as typeof fetch;
+ try{
+  assert.equal(await removeConnection('someone-else',connectionId),false);assert.deepEqual(revoked,[]);
+  assert.equal(await removeConnection(userId,connectionId),true);
+  assert.deepEqual(revoked,['rotated-refresh']);assert.equal((await listConnections(userId)).length,0);
+ }finally{globalThis.fetch=remoteFetch;}
 });

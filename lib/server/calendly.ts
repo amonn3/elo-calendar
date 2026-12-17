@@ -4,13 +4,14 @@ import { CALENDAR_TIME_ZONE, freeSlots, parseShareOptions, slotRange, toUtc } fr
 import { cookieValue, requireSession } from './auth.ts';
 import { busyEvents } from './busy.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
-import { decrypt, digest, encrypt, randomToken } from './crypto.ts';
+import { digest, openToken, randomToken, sealToken, tokenContext } from './crypto.ts';
 import { query } from './database.ts';
 // Calendly does not accept busy times from other apps: it only checks calendars connected inside Calendly.
 // So elo computes the free slots across every calendar it can read and creates a one-off Calendly event type offering only those slots.
 // https://developer.calendly.com/api-docs/calendly-api/event-types/create-one-off-event-type
 const AUTHORIZE = 'https://auth.calendly.com/oauth/authorize';
 const TOKEN = 'https://auth.calendly.com/oauth/token';
+const REVOKE = 'https://auth.calendly.com/oauth/revoke';
 const API = 'https://api.calendly.com';
 const SCOPE = 'users:read event_types:write';
 export type CalendlyRow = { user_id: string; calendly_user_uri: string; name: string; email: string; scheduling_url: string; access_token: string; refresh_token: string; expires_at: number };
@@ -41,17 +42,20 @@ async function calendlyFetch<T>(token: string, path: string, init: RequestInit =
   return response.json();
 }
 // Calendly refresh tokens are single-use: every refresh returns a new one that must replace the old one before anything else uses it.
+// Calendly tokens are sealed to their owner's row (one Calendly connection per user) and column.
+const sealCalendly = (userId: string, column: 'access_token' | 'refresh_token', value: string) => sealToken(value, tokenContext('calendly_connections', userId, column));
+const openCalendly = (userId: string, column: 'access_token' | 'refresh_token', value: string) => openToken(value, tokenContext('calendly_connections', userId, column));
 const refreshing = new Map<string, Promise<string>>();
 export async function calendlyAccessToken(row: CalendlyRow) {
-  if (Number(row.expires_at) > Date.now() + 60_000) return decrypt(row.access_token);
+  if (Number(row.expires_at) > Date.now() + 60_000) return openCalendly(row.user_id, 'access_token', row.access_token);
   const existing = refreshing.get(row.user_id); if (existing) return existing;
   const work = (async () => {
     const current = await getCalendly(row.user_id);
     if (!current) throw new AppError('Conecte sua conta Calendly para compartilhar horários.', 409);
-    if (Number(current.expires_at) > Date.now() + 60_000) return decrypt(current.access_token);
-    const tokens = await exchange({ grant_type: 'refresh_token', refresh_token: decrypt(current.refresh_token) });
+    if (Number(current.expires_at) > Date.now() + 60_000) return openCalendly(current.user_id, 'access_token', current.access_token);
+    const tokens = await exchange({ grant_type: 'refresh_token', refresh_token: openCalendly(current.user_id, 'refresh_token', current.refresh_token) });
     if (!tokens.refresh_token) throw new AppError('Resposta de autorização inválida.', 502);
-    await query('UPDATE calendly_connections SET access_token=$1, refresh_token=$2, expires_at=$3 WHERE user_id=$4', [encrypt(tokens.access_token), encrypt(tokens.refresh_token), Date.now() + Number(tokens.expires_in) * 1000, current.user_id]);
+    await query('UPDATE calendly_connections SET access_token=$1, refresh_token=$2, expires_at=$3 WHERE user_id=$4', [sealCalendly(current.user_id, 'access_token', tokens.access_token), sealCalendly(current.user_id, 'refresh_token', tokens.refresh_token as string), Date.now() + Number(tokens.expires_in) * 1000, current.user_id]);
     return tokens.access_token;
   })().finally(() => refreshing.delete(row.user_id));
   refreshing.set(row.user_id, work); return work;
@@ -62,7 +66,7 @@ function flowCookie(token: string, maxAge = 600) { return `${FLOW_COOKIE}=${toke
 export async function startCalendly(request: Request) {
   try {
     assertSameOrigin(request); const session = await requireSession(request); const config = calendlyConfig();
-    const state = randomToken(); const verifier = randomToken(); const browser = randomToken(); const protectedVerifier = encrypt(verifier);
+    const state = randomToken(); const verifier = randomToken(); const browser = randomToken(); const protectedVerifier = sealToken(verifier, tokenContext('oauth_transactions', session.user.id, 'calendly'));
     await query('DELETE FROM oauth_transactions WHERE expires_at <= $1', [Date.now()]);
     await query('INSERT INTO oauth_transactions (state_hash,user_id,session_hash,provider,verifier,browser_hash,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7)', [digest(state), session.user.id, session.sessionHash, 'calendly', protectedVerifier, digest(browser), Date.now() + 600_000]);
     const url = new URL(AUTHORIZE);
@@ -79,19 +83,29 @@ export async function finishCalendly(request: Request) {
     const [transaction] = await query<{ verifier: string }>('DELETE FROM oauth_transactions WHERE state_hash=$1 AND user_id=$2 AND session_hash=$3 AND provider=$4 AND browser_hash=$5 AND expires_at>$6 RETURNING verifier', [digest(state), session.user.id, session.sessionHash, 'calendly', digest(browser), Date.now()]);
     if (!transaction || url.searchParams.has('error')) throw new AppError('Autorização cancelada.');
     const code = url.searchParams.get('code'); if (!code || code.length > 4096) throw new AppError('Código de autorização inválido.');
-    const tokens = await exchange({ grant_type: 'authorization_code', code, redirect_uri: config.redirect, code_verifier: decrypt(transaction.verifier) });
+    const tokens = await exchange({ grant_type: 'authorization_code', code, redirect_uri: config.redirect, code_verifier: openToken(transaction.verifier, tokenContext('oauth_transactions', session.user.id, 'calendly')) });
     if (!tokens.refresh_token) throw new AppError('O provedor não concedeu acesso offline. Revogue o acesso ao elo e conecte novamente.');
     const { resource: me } = await calendlyFetch<{ resource: { uri: string; name: string; email: string; scheduling_url: string } }>(tokens.access_token, '/users/me');
     if (!me?.uri || !me.email) throw new AppError('Não foi possível identificar a conta.');
-    await query(`INSERT INTO calendly_connections (user_id,calendly_user_uri,name,email,scheduling_url,access_token,refresh_token,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(user_id) DO UPDATE SET calendly_user_uri=excluded.calendly_user_uri, name=excluded.name, email=excluded.email, scheduling_url=excluded.scheduling_url, access_token=excluded.access_token, refresh_token=excluded.refresh_token, expires_at=excluded.expires_at`, [session.user.id, me.uri, me.name || me.email, me.email, me.scheduling_url || '', encrypt(tokens.access_token), encrypt(tokens.refresh_token), Date.now() + Number(tokens.expires_in) * 1000]);
+    await query(`INSERT INTO calendly_connections (user_id,calendly_user_uri,name,email,scheduling_url,access_token,refresh_token,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(user_id) DO UPDATE SET calendly_user_uri=excluded.calendly_user_uri, name=excluded.name, email=excluded.email, scheduling_url=excluded.scheduling_url, access_token=excluded.access_token, refresh_token=excluded.refresh_token, expires_at=excluded.expires_at`, [session.user.id, me.uri, me.name || me.email, me.email, me.scheduling_url || '', sealCalendly(session.user.id, 'access_token', tokens.access_token), sealCalendly(session.user.id, 'refresh_token', tokens.refresh_token as string), Date.now() + Number(tokens.expires_in) * 1000]);
     destination = '/?calendly=connected';
   } catch { /* Tokens and provider responses never go into the URL or logs. */ }
   return new Response(null, { status: 303, headers: { Location: `${appOrigin()}${destination}`, 'Set-Cookie': flowCookie('', 0), 'Cache-Control': 'no-store' } });
 }
+// Ends the grant at Calendly after the row is gone. Best effort, like the Google revocation:
+// https://developer.calendly.com/api-docs/calendly-api/oauth/revoke-access-token
+async function revokeCalendly(row: CalendlyRow) {
+  try {
+    const config = calendlyConfig();
+    const token = openCalendly(row.user_id, 'refresh_token', row.refresh_token);
+    await fetch(REVOKE, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: config.id, client_secret: config.secret, token }), cache: 'no-store', signal: AbortSignal.timeout(5_000) });
+  } catch { /* Already revoked, unconfigured or unreachable: the tokens are gone from elo either way. */ }
+}
 export async function disconnectCalendly(request: Request) {
   try {
     assertSameOrigin(request); const { user } = await requireSession(request);
-    await query('DELETE FROM calendly_connections WHERE user_id=$1', [user.id]);
+    const [removed] = await query<CalendlyRow>('DELETE FROM calendly_connections WHERE user_id=$1 RETURNING *', [user.id]);
+    if (removed) await revokeCalendly(removed);
     return json({ ok: true });
   } catch (error) { return failure(error, request); }
 }

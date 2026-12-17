@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 // Only the Chrome DevTools Protocol fields this test reads.
 type CdpResult={targetId?:string;sessionId?:string;data?:string;exceptionDetails?:{text:string};result?:{value:unknown}};
-test('real browser: login gate, signup, empty calendar, theme persistence, logout, language switch, and mobile layout', {timeout:90_000}, async()=>{
+test('real browser: login gate, signup, empty calendar, theme persistence, password change, logout everywhere, language switch, and mobile layout', {timeout:90_000}, async()=>{
  const base='http://127.0.0.1:5173';const first=await fetch(base,{redirect:'manual'});assert.equal(first.status,307);assert.equal(new URL(first.headers.get('location')!,base).pathname,'/login');
  assert.equal((await fetch(`${base}/api/calendar?from=2026-11-01&to=2026-12-01`)).status,401);
  const cache=join(homedir(),'.cache/ms-playwright');const versions=existsSync(cache)?readdirSync(cache).filter(n=>/^chromium-\d+$/.test(n)).sort().reverse():[];
@@ -63,7 +63,19 @@ test('real browser: login gate, signup, empty calendar, theme persistence, logou
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-card') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
   await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
+  // Security: a wrong current password is refused in place, the right one changes it, and the next sign-in needs the new one.
+  const newPassword=`${password}-new`;
+  const fillPassword=(current:string,next:string)=>evaluate(`{const f=document.querySelector('.modal form');f.currentPassword.value=${JSON.stringify(current)};f.newPassword.value=${JSON.stringify(next)};f.requestSubmit()}`);
+  await fillPassword('not-the-password',newPassword);await waitFor("document.querySelector('.modal .form-error')?.textContent==='The current password is incorrect.'");
+  await screenshot('profile-security');
+  await fillPassword(password,newPassword);await waitFor("document.querySelector('.toast')?.textContent.includes('Password changed') && !document.querySelector('.modal .form-error')");
   await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent.includes('Sign out of my account')).click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
+  const signIn=(secret:string)=>evaluate(`document.querySelector('#email').value=${JSON.stringify(testEmail)};document.querySelector('#password').value=${JSON.stringify(secret)};document.querySelector('form').requestSubmit()`);
+  await signIn(password);await waitFor("document.querySelector('.login-error')");
+  await signIn(newPassword);await waitFor("location.pathname==='/' && document.querySelector('.onboarding-card')");
+  await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
+  await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent==='Sign out of every session').click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
+  assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)"),401);
   const protectedResponse=await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)");assert.equal(protectedResponse,401);
   // Language: the select saves a cookie like the theme, survives a reload, and API errors follow it.
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Sign in to your account to continue.');
