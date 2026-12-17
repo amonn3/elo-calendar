@@ -9,7 +9,7 @@ process.env.APP_URL = 'http://127.0.0.1:5173';
 process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 const { authAction, getSession } = await import('../lib/server/auth.ts');
 const { query } = await import('../lib/server/database.ts');
-const { decrypt, encrypt, hashPassword, verifyPassword } = await import('../lib/server/crypto.ts');
+const { hashPassword, openToken, sealToken, verifyPassword } = await import('../lib/server/crypto.ts');
 const request = (payload: unknown, cookie = '', origin = process.env.APP_URL!) => new Request(`${process.env.APP_URL}/api/auth/login`, { method: 'POST', headers: { origin, 'Content-Type': 'application/json', cookie }, body: JSON.stringify(payload) });
 const payload = { email: 'person@example.com', name: 'Pessoa de teste', password: 'a-strong-test-password' };
 after(() => rmSync(directory, { recursive: true, force: true }));
@@ -40,8 +40,8 @@ test('CSRF, weak passwords, forged cookies, and expired sessions are rejected', 
 });
 test('password salts differ and encrypted provider credentials reject tampering', async () => {
   assert.notEqual(await hashPassword(payload.password), await hashPassword(payload.password));
-  const value = encrypt('private-provider-token'); assert.equal(decrypt(value), 'private-provider-token');
-  const parts=value.split('.');parts[2]=Buffer.from('tampered').toString('base64url');assert.throws(()=>decrypt(parts.join('.')));
+  const value = sealToken('private-provider-token', 'table:row:column'); assert.equal(openToken(value, 'table:row:column'), 'private-provider-token');
+  const parts=value.split('.');parts[3]=Buffer.from('tampered').toString('base64url');assert.throws(()=>openToken(parts.join('.'), 'table:row:column'));
 });
 test('repeated credential failures are rate limited', async () => {
   const data={email:'nonexistent@example.com',password:'incorrect-password'};

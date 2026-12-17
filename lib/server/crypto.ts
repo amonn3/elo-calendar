@@ -66,7 +66,7 @@ export function sealToken(value: string, context: string) {
 export function openToken(value: string, context: string) {
   const sealed = SEALED.exec(value);
   // Values written before versioning (<iv>.<tag>.<data>, no context) still open; they are sealed again at their next write.
-  if (!sealed) return decrypt(value);
+  if (!sealed) return openLegacy(value);
   const [, version, iv, tag, encrypted] = sealed;
   const cipher = createDecipheriv('aes-256-gcm', encryptionKey(Number(version)), Buffer.from(iv, 'base64url'), { authTagLength: 16 });
   cipher.setAAD(Buffer.from(context, 'utf8')); cipher.setAuthTag(Buffer.from(tag, 'base64url'));
@@ -74,14 +74,10 @@ export function openToken(value: string, context: string) {
 }
 // Context strings: one per stored secret, naming where it lives.
 export const tokenContext = (table: string, row: string, column: string) => `${table}:${row}:${column}`;
-export function encrypt(value: string) {
-  const iv = randomBytes(12); const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv);
-  const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-  return [iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), encrypted.toString('base64url')].join('.');
-}
-export function decrypt(value: string) {
+// Reads values written before sealToken existed: key version 1, no context. Nothing writes this format anymore.
+function openLegacy(value: string) {
   const [iv, tag, encrypted] = value.split('.');
-  const cipher = createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(iv, 'base64url'));
+  const cipher = createDecipheriv('aes-256-gcm', encryptionKey(1), Buffer.from(iv, 'base64url'), { authTagLength: 16 });
   cipher.setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([cipher.update(Buffer.from(encrypted, 'base64url')), cipher.final()]).toString('utf8');
 }
