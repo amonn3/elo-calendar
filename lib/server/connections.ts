@@ -23,7 +23,8 @@ export async function accessToken(connection: Connection) {
   })().finally(() => refreshing.delete(connection.id));
   refreshing.set(connection.id, work); return work;
 }
-function flowCookie(provider: string, token: string, maxAge = 600) { return `elo-oauth-${provider}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`; }
+const isProvider = (value: string): value is Provider => value === 'google' || value === 'microsoft';
+function flowCookie(provider: Provider, token: string, maxAge = 600) { return `elo-oauth-${provider}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`; }
 export async function startConnection(request: Request, provider: string) {
   try {
     assertSameOrigin(request); const session = await requireSession(request); const config = providerConfig(provider);
@@ -36,7 +37,7 @@ export async function startConnection(request: Request, provider: string) {
     const params: Record<string,string> = { client_id: config.id, redirect_uri: config.redirect, response_type: 'code', scope: config.scope, state, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', prompt: config.provider === 'google' ? 'consent select_account' : 'select_account' };
     if (config.provider === 'google') params.access_type = 'offline';
     url.search = new URLSearchParams(params).toString();
-    const response = json({ url: url.toString() }); response.headers.set('Set-Cookie', flowCookie(provider, browser)); return response;
+    const response = json({ url: url.toString() }); response.headers.set('Set-Cookie', flowCookie(config.provider, browser)); return response;
   } catch (error) { return failure(error, request); }
 }
 export async function finishConnection(request: Request, provider: string) {
@@ -60,5 +61,8 @@ export async function finishConnection(request: Request, provider: string) {
     await query(`INSERT INTO calendar_connections (id,user_id,provider,provider_user_id,email,name,color,access_token,refresh_token,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(user_id,provider,provider_user_id) DO UPDATE SET email=excluded.email, name=excluded.name, access_token=excluded.access_token, refresh_token=excluded.refresh_token, expires_at=excluded.expires_at`, [existing?.id || randomUUID(), session.user.id, provider, identity.id, identity.email, identity.name, existing?.color || ['purple','blue','orange','green'][all.length % 4], encrypt(tokens.access_token), encrypt(refresh), Date.now() + Number(tokens.expires_in) * 1000]);
     destination = '/?connected=1';
   } catch { /* Detailed OAuth responses and tokens must never appear in the URL or logs. */ }
-  return new Response(null, { status: 303, headers: { Location: `${appOrigin()}${destination}`, 'Set-Cookie': flowCookie(provider, '', 0), 'Cache-Control': 'no-store' } });
+  // Only a known provider names the flow cookie: the raw path segment never reaches a Set-Cookie header.
+  const headers = new Headers({ Location: `${appOrigin()}${destination}`, 'Cache-Control': 'no-store' });
+  if (isProvider(provider)) headers.set('Set-Cookie', flowCookie(provider, '', 0));
+  return new Response(null, { status: 303, headers });
 }
