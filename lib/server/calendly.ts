@@ -4,7 +4,7 @@ import { CALENDAR_TIME_ZONE, freeSlots, parseShareOptions, slotRange, toUtc } fr
 import { cookieValue, requireSession } from './auth.ts';
 import { busyEvents } from './busy.ts';
 import { AppError, appOrigin, assertSameOrigin, body, failure, json } from './config.ts';
-import { decrypt, digest, encrypt, openToken, randomToken, sealToken, tokenContext } from './crypto.ts';
+import { digest, openToken, randomToken, sealToken, tokenContext } from './crypto.ts';
 import { query } from './database.ts';
 // Calendly does not accept busy times from other apps: it only checks calendars connected inside Calendly.
 // So elo computes the free slots across every calendar it can read and creates a one-off Calendly event type offering only those slots.
@@ -41,17 +41,20 @@ async function calendlyFetch<T>(token: string, path: string, init: RequestInit =
   return response.json();
 }
 // Calendly refresh tokens are single-use: every refresh returns a new one that must replace the old one before anything else uses it.
+// Calendly tokens are sealed to their owner's row (one Calendly connection per user) and column.
+const sealCalendly = (userId: string, column: 'access_token' | 'refresh_token', value: string) => sealToken(value, tokenContext('calendly_connections', userId, column));
+const openCalendly = (userId: string, column: 'access_token' | 'refresh_token', value: string) => openToken(value, tokenContext('calendly_connections', userId, column));
 const refreshing = new Map<string, Promise<string>>();
 export async function calendlyAccessToken(row: CalendlyRow) {
-  if (Number(row.expires_at) > Date.now() + 60_000) return decrypt(row.access_token);
+  if (Number(row.expires_at) > Date.now() + 60_000) return openCalendly(row.user_id, 'access_token', row.access_token);
   const existing = refreshing.get(row.user_id); if (existing) return existing;
   const work = (async () => {
     const current = await getCalendly(row.user_id);
     if (!current) throw new AppError('Conecte sua conta Calendly para compartilhar horários.', 409);
-    if (Number(current.expires_at) > Date.now() + 60_000) return decrypt(current.access_token);
-    const tokens = await exchange({ grant_type: 'refresh_token', refresh_token: decrypt(current.refresh_token) });
+    if (Number(current.expires_at) > Date.now() + 60_000) return openCalendly(current.user_id, 'access_token', current.access_token);
+    const tokens = await exchange({ grant_type: 'refresh_token', refresh_token: openCalendly(current.user_id, 'refresh_token', current.refresh_token) });
     if (!tokens.refresh_token) throw new AppError('Resposta de autorização inválida.', 502);
-    await query('UPDATE calendly_connections SET access_token=$1, refresh_token=$2, expires_at=$3 WHERE user_id=$4', [encrypt(tokens.access_token), encrypt(tokens.refresh_token), Date.now() + Number(tokens.expires_in) * 1000, current.user_id]);
+    await query('UPDATE calendly_connections SET access_token=$1, refresh_token=$2, expires_at=$3 WHERE user_id=$4', [sealCalendly(current.user_id, 'access_token', tokens.access_token), sealCalendly(current.user_id, 'refresh_token', tokens.refresh_token as string), Date.now() + Number(tokens.expires_in) * 1000, current.user_id]);
     return tokens.access_token;
   })().finally(() => refreshing.delete(row.user_id));
   refreshing.set(row.user_id, work); return work;
@@ -83,7 +86,7 @@ export async function finishCalendly(request: Request) {
     if (!tokens.refresh_token) throw new AppError('O provedor não concedeu acesso offline. Revogue o acesso ao elo e conecte novamente.');
     const { resource: me } = await calendlyFetch<{ resource: { uri: string; name: string; email: string; scheduling_url: string } }>(tokens.access_token, '/users/me');
     if (!me?.uri || !me.email) throw new AppError('Não foi possível identificar a conta.');
-    await query(`INSERT INTO calendly_connections (user_id,calendly_user_uri,name,email,scheduling_url,access_token,refresh_token,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(user_id) DO UPDATE SET calendly_user_uri=excluded.calendly_user_uri, name=excluded.name, email=excluded.email, scheduling_url=excluded.scheduling_url, access_token=excluded.access_token, refresh_token=excluded.refresh_token, expires_at=excluded.expires_at`, [session.user.id, me.uri, me.name || me.email, me.email, me.scheduling_url || '', encrypt(tokens.access_token), encrypt(tokens.refresh_token), Date.now() + Number(tokens.expires_in) * 1000]);
+    await query(`INSERT INTO calendly_connections (user_id,calendly_user_uri,name,email,scheduling_url,access_token,refresh_token,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(user_id) DO UPDATE SET calendly_user_uri=excluded.calendly_user_uri, name=excluded.name, email=excluded.email, scheduling_url=excluded.scheduling_url, access_token=excluded.access_token, refresh_token=excluded.refresh_token, expires_at=excluded.expires_at`, [session.user.id, me.uri, me.name || me.email, me.email, me.scheduling_url || '', sealCalendly(session.user.id, 'access_token', tokens.access_token), sealCalendly(session.user.id, 'refresh_token', tokens.refresh_token as string), Date.now() + Number(tokens.expires_in) * 1000]);
     destination = '/?calendly=connected';
   } catch { /* Tokens and provider responses never go into the URL or logs. */ }
   return new Response(null, { status: 303, headers: { Location: `${appOrigin()}${destination}`, 'Set-Cookie': flowCookie('', 0), 'Cache-Control': 'no-store' } });

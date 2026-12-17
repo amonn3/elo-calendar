@@ -6,7 +6,8 @@ import { authAction, getSession } from '../lib/server/auth.ts';
 import { book, createBookingLink, deleteBookingLink, listBookingLinks, publicBooking } from '../lib/server/booking.ts';
 import { calendlyAccessToken, finishCalendly, getCalendly, shareFreeTimes, startCalendly } from '../lib/server/calendly.ts';
 import { listCustomCalendars } from '../lib/server/custom-calendars.ts';
-import { decrypt } from '../lib/server/crypto.ts';
+import { openToken, tokenContext } from '../lib/server/crypto.ts';
+const openCalendlyRefresh=(userId:string,value:string)=>openToken(value,tokenContext('calendly_connections',userId,'refresh_token'));
 import { query } from '../lib/server/database.ts';
 const base='http://127.0.0.1:5173';
 const req=(path:string,cookie='',method='POST',data?:unknown,headers:Record<string,string>={})=>new Request(base+path,{method,headers:{origin:base,cookie,'Content-Type':'application/json',...headers},...(data?{body:JSON.stringify(data)}:{})});
@@ -100,13 +101,13 @@ test('Calendly connection uses PKCE, stores encrypted tokens and creates a link 
   assert.match((await finishCalendly(req(callback,cookie,'GET'))).headers.get('location')!,/calendly_error/);
   assert.match((await finishCalendly(req(callback,`${cookie}; ${browser}`,'GET'))).headers.get('location')!,/calendly=connected/);
   assert.match((await finishCalendly(req(callback,`${cookie}; ${browser}`,'GET'))).headers.get('location')!,/calendly_error/);
-  const row=(await getCalendly(userId))!;assert.notEqual(row.access_token,'cal-access');assert.equal(decrypt(row.refresh_token),'cal-refresh-1');
+  const row=(await getCalendly(userId))!;assert.notEqual(row.access_token,'cal-access');assert.match(row.refresh_token,/^v1\./);assert.equal(openCalendlyRefresh(userId,row.refresh_token),'cal-refresh-1');
   // Expired token: the single-use refresh token is replaced by the new one before the link is created.
   await query('UPDATE calendly_connections SET expires_at=0 WHERE user_id=$1',[userId]);
   const day=plus(today(),1);
   const response=await shareFreeTimes(req('/api/calendly/share',cookie,'POST',{title:'Papo',duration:30,dateFrom:day,dateTo:day,workStart:'09:00',workEnd:'11:00',weekdaysOnly:false}));
   assert.equal(response.status,201);assert.equal((await response.json()).url,'https://calendly.com/d/abc/conversa');
-  assert.equal(decrypt((await getCalendly(userId))!.refresh_token),'cal-refresh-2');assert.equal(tokenCalls,2);
+  assert.equal(openCalendlyRefresh(userId,(await getCalendly(userId))!.refresh_token),'cal-refresh-2');assert.equal(tokenCalls,2);
   const body=sent as unknown as {host:string;duration:number;date_setting:{type:string;spots:{start_time:string;end_time:string}[]}};
   assert.equal(body.host,'https://api.calendly.com/users/U1');assert.equal(body.duration,30);assert.equal(body.date_setting.type,'spots');
   // 09:00–09:30 is taken by the event booked earlier through the native link (09:30) and the busy event (09:00).
