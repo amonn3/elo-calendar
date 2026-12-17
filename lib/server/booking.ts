@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { defangLinks } from '../booking-text.ts';
 import { type CalendarEvent, zonedClock } from '../calendar.ts';
-import { freeSlots, parseShareOptions, slotRange, toUtc, type ShareOptions, type Slot } from '../free-slots.ts';
+import { freeSlots, parseRollingDays, parseShareOptions, rollingWindow, slotRange, toUtc, type ShareOptions, type Slot } from '../free-slots.ts';
 import { DEFAULT_LOCALE, type Locale, requestLocale } from '../i18n.ts';
 import { messages } from '../messages/index.ts';
 import { attemptsOf, clientIp, limit, recordAttempt, requireSession } from './auth.ts';
@@ -14,17 +14,23 @@ import { cacheSlots, cachedSlots, forgetSlots } from './slot-cache.ts';
 import { assertWritable, createEvent } from './event-actions.ts';
 import { hold, requestedSlots, slotTaken, withOwnerLock } from './booking-lock.ts';
 // Native booking links: the owner opens a day and time window, picks the calendar that receives the bookings, and shares /agendar/<token>.
+// A rolling link opens the next `rolling_days` days instead of fixed dates; its window is worked out from today on every read, so it never ends.
 // The public page shows only free slots (never event titles); each booking re-checks every calendar before writing.
-type LinkRow = { id: string; user_id: string; token: string; title: string; duration: number; date_from: string; date_to: string; work_start: string; work_end: string; weekdays_only: number; account_id: string; locale: string; requires_approval: number; created_at: number };
+type LinkRow = { id: string; user_id: string; token: string; title: string; duration: number; date_from: string; date_to: string; work_start: string; work_end: string; weekdays_only: number; account_id: string; locale: string; requires_approval: number; rolling_days: number; created_at: number };
 const TOKEN = /^[\w-]{43}$/;
 const bookingUrl = (token: string) => `${appOrigin()}/agendar/${token}`;
-const optionsOf = (row: LinkRow): ShareOptions => ({ duration: Number(row.duration), dateFrom: row.date_from, dateTo: row.date_to, workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)) });
-const publicLink = (row: LinkRow) => ({ id: row.id, url: bookingUrl(openToken(row.token, tokenContext('booking_links', row.id, 'token'))), title: row.title, duration: Number(row.duration), dateFrom: row.date_from, dateTo: row.date_to, workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)), accountId: row.account_id, requireApproval: Boolean(Number(row.requires_approval)) });
+const rollingDays = (row: LinkRow) => Number(row.rolling_days ?? 0);
+const windowOf = (row: LinkRow, today: string) => rollingDays(row) ? rollingWindow(today, rollingDays(row)) : { dateFrom: row.date_from, dateTo: row.date_to };
+const optionsOf = (row: LinkRow, today: string): ShareOptions => ({ duration: Number(row.duration), ...windowOf(row, today), workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)) });
+const publicLink = (row: LinkRow, today: string) => ({ id: row.id, url: bookingUrl(openToken(row.token, tokenContext('booking_links', row.id, 'token'))), title: row.title, duration: Number(row.duration), ...windowOf(row, today), rollingDays: rollingDays(row), workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)), accountId: row.account_id, requireApproval: Boolean(Number(row.requires_approval)) });
 export async function createBookingLink(request: Request) {
   try {
     assertSameOrigin(request); const { user } = await requireSession(request); const data = await body(request);
     const today = zonedClock(new Date()).date;
-    const options = parseShareOptions(data, today); if (!options) throw new AppError('Escolha duração, período e horário de trabalho válidos.');
+    // A rolling link sends no dates: today's window stands in for them, so the rest of the options are checked the same way.
+    const rolling = data.rolling === true ? parseRollingDays(data.rollingDays) : 0;
+    const options = data.rolling === true && !rolling ? null : parseShareOptions(rolling ? { ...data, ...rollingWindow(today, rolling) } : data, today);
+    if (!options) throw new AppError('Escolha duração, período e horário de trabalho válidos.');
     const title = validateTitle(data.title);
     const accountId = typeof data.accountId === 'string' ? data.accountId : '';
     if (!accountId || accountId.length > 4096) throw new AppError('Escolha a agenda que vai receber os agendamentos.');
@@ -32,17 +38,17 @@ export async function createBookingLink(request: Request) {
     // With approval, a booking waits for the owner instead of going straight into the calendar.
     const requireApproval = data.requireApproval === true;
     const token = randomToken(); const id = randomUUID();
-    await query('INSERT INTO booking_links (id,user_id,token_hash,token,title,duration,date_from,date_to,work_start,work_end,weekdays_only,account_id,locale,requires_approval,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)',
-      [id, user.id, digest(token), sealToken(token, tokenContext('booking_links', id, 'token')), title, options.duration, options.dateFrom, options.dateTo, options.workStart, options.workEnd, options.weekdaysOnly ? 1 : 0, accountId, requestLocale(request), requireApproval ? 1 : 0, Date.now()]);
+    await query('INSERT INTO booking_links (id,user_id,token_hash,token,title,duration,date_from,date_to,work_start,work_end,weekdays_only,account_id,locale,requires_approval,rolling_days,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)',
+      [id, user.id, digest(token), sealToken(token, tokenContext('booking_links', id, 'token')), title, options.duration, options.dateFrom, options.dateTo, options.workStart, options.workEnd, options.weekdaysOnly ? 1 : 0, accountId, requestLocale(request), requireApproval ? 1 : 0, rolling, Date.now()]);
     return json({ id, url: bookingUrl(token) }, 201);
   } catch (error) { return failure(error, request); }
 }
-// Links whose last day has passed are left out; they stop accepting bookings on their own.
+// Links whose last day has passed are left out; they stop accepting bookings on their own. Rolling links have no last day.
 export async function listBookingLinks(request: Request) {
   try {
     const { user } = await requireSession(request); const today = zonedClock(new Date()).date;
-    const rows = await query<LinkRow>('SELECT * FROM booking_links WHERE user_id=$1 AND date_to>=$2 ORDER BY created_at DESC', [user.id, today]);
-    return json({ links: rows.map(publicLink) });
+    const rows = await query<LinkRow>('SELECT * FROM booking_links WHERE user_id=$1 AND (rolling_days>0 OR date_to>=$2) ORDER BY created_at DESC', [user.id, today]);
+    return json({ links: rows.map(row => publicLink(row, today)) });
   } catch (error) { return failure(error, request); }
 }
 export async function deleteBookingLink(request: Request, id: string) {
@@ -57,10 +63,10 @@ export async function deleteBookingLink(request: Request, id: string) {
 async function linkByToken(token: string) {
   if (!TOKEN.test(token)) return null;
   const [row] = await query<LinkRow & { owner_name: string }>('SELECT l.*, u.name AS owner_name FROM booking_links l JOIN users u ON u.id=l.user_id WHERE l.token_hash=$1', [digest(token)]);
-  return row && row.date_to >= zonedClock(new Date()).date ? row : null;
+  return row && (rollingDays(row) > 0 || row.date_to >= zonedClock(new Date()).date) ? row : null;
 }
 async function openSlots(row: LinkRow): Promise<Slot[]> {
-  const now = zonedClock(new Date()); const options = optionsOf(row); const { from, to } = slotRange(options, now.date);
+  const now = zonedClock(new Date()); const options = optionsOf(row, now.date); const { from, to } = slotRange(options, now.date);
   let events;
   try { events = [...await busyEvents(row.user_id, from, to), ...await requestedSlots(row.user_id, from, to)]; }
   catch { throw new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503); }
