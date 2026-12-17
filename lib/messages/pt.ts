@@ -80,7 +80,7 @@ export const pt={
   intro:(owner:string,duration:number)=>`Escolha um horário livre para conversar com ${owner}. Cada conversa dura ${duration} minutos.`,timezone:'Horários no fuso de Brasília (GMT−3).',
   noSlots:'Não há horários livres neste link no momento.',limited:'Muitas visitas a este link em pouco tempo. Aguarde alguns minutos e recarregue a página.',gone:'Este link de agendamento não existe ou já terminou.',error:'Não foi possível carregar os horários agora. Tente novamente em instantes.',
   pick:'Escolha um horário',name:'Seu nome',email:'Seu e-mail',note:'Mensagem',optional:'opcional',notePlaceholder:'Algo que ajude a preparar a conversa?',confirm:'Confirmar horário',confirming:'Confirmando…',
-  selected:(date:string,start:string,end:string)=>`${date}, das ${start} às ${end}`,doneTitle:'Horário confirmado.',done:(date:string)=>`Tudo certo para ${date}. O compromisso já está na agenda.`,change:'Trocar horário',failed:'Não foi possível confirmar. Tente novamente.',poweredBy:'Agendado com o elo',
+  selected:(date:string,start:string,end:string)=>`${date}, das ${start} às ${end}`,doneTitle:'Horário confirmado.',done:(date:string)=>`Tudo certo para ${date}. O compromisso já está na agenda.`,invited:(email:string)=>`O convite foi enviado para ${email}. Aceite pelo e-mail para a reunião entrar na sua agenda também.`,change:'Trocar horário',failed:'Não foi possível confirmar. Tente novamente.',poweredBy:'Agendado com o elo',
   eventTitle:(title:string,name:string)=>`${title} — ${name}`,eventDescription:(name:string,email:string,note:string)=>`Agendado pelo link do elo.\nNome: ${name}\nE-mail: ${email}${note?`\n\n${note}`:''}`,
  },
  report:{
