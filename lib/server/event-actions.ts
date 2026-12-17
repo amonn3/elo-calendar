@@ -20,9 +20,12 @@ async function writableTarget(userId:string,accountId:string){
  const base=connection.provider==='google'?`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(account.calendarId!)}/events`:`https://graph.microsoft.com/v1.0/me/calendars/${encodeURIComponent(account.calendarId!)}/events`;
  return {connection,token,account,base};
 }
-function providerPayload(provider:'google'|'microsoft',e:CalendarEvent){
+// People invited to an event the owner organizes; the provider sends them the invitation by e-mail.
+export type Guest={name:string;email:string};
+function providerPayload(provider:'google'|'microsoft',e:CalendarEvent,guests:Guest[]=[]){
  const start=`${e.date}T${e.start}:00`;const end=`${e.date}T${e.end}:00`;
- return provider==='google'?{summary:e.title,description:e.description,location:e.location,start:{dateTime:`${start}-03:00`,timeZone:CALENDAR_TIME_ZONE},end:{dateTime:`${end}-03:00`,timeZone:CALENDAR_TIME_ZONE}}:{subject:e.title,body:{contentType:'text',content:e.description},location:{displayName:e.location},start:{dateTime:new Date(`${start}-03:00`).toISOString().slice(0,19),timeZone:'UTC'},end:{dateTime:new Date(`${end}-03:00`).toISOString().slice(0,19),timeZone:'UTC'}};
+ if(provider==='google')return {summary:e.title,description:e.description,location:e.location,start:{dateTime:`${start}-03:00`,timeZone:CALENDAR_TIME_ZONE},end:{dateTime:`${end}-03:00`,timeZone:CALENDAR_TIME_ZONE},...(guests.length?{attendees:guests.map(g=>({email:g.email,displayName:g.name}))}:{})};
+ return {subject:e.title,body:{contentType:'text',content:e.description},location:{displayName:e.location},start:{dateTime:new Date(`${start}-03:00`).toISOString().slice(0,19),timeZone:'UTC'},end:{dateTime:new Date(`${end}-03:00`).toISOString().slice(0,19),timeZone:'UTC'},...(guests.length?{attendees:guests.map(g=>({emailAddress:{address:g.email,name:g.name},type:'required'}))}:{})};
 }
 // Checks that the user can write to the calendar without writing anything (used when a booking link is created).
 export async function assertWritable(userId:string,accountId:string){
@@ -30,11 +33,14 @@ export async function assertWritable(userId:string,accountId:string){
  await writableTarget(userId,accountId);
 }
 // Creates an event in one of the user's writable calendars, in elo or at the provider. Used by the editor and by booking links.
+// Google only e-mails attendees when asked to (sendUpdates=all); Microsoft Graph invites them on its own.
 type Target=Awaited<ReturnType<typeof writableTarget>>;
-const postEvent=({connection,token,base}:Target,e:CalendarEvent)=>providerFetch(connection.provider,token,base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(providerPayload(connection.provider,e))});
-export async function createEvent(userId:string,e:CalendarEvent){
- if(e.accountId.startsWith(CUSTOM_PREFIX)){await saveCustomEvent(userId,e.accountId.slice(CUSTOM_PREFIX.length),{...e,id:''});return;}
- await postEvent(await writableTarget(userId,e.accountId),e);
+const postEvent=({connection,token,base}:Target,e:CalendarEvent,guests:Guest[]=[])=>providerFetch(connection.provider,token,connection.provider==='google'&&guests.length?`${base}?sendUpdates=all`:base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(providerPayload(connection.provider,e,guests))});
+// Answers whether the guests were invited: calendars kept in elo itself cannot send e-mail, so their guests are not.
+export async function createEvent(userId:string,e:CalendarEvent,guests:Guest[]=[]){
+ if(e.accountId.startsWith(CUSTOM_PREFIX)){await saveCustomEvent(userId,e.accountId.slice(CUSTOM_PREFIX.length),{...e,id:''});return {invited:false};}
+ await postEvent(await writableTarget(userId,e.accountId),e,guests);
+ return {invited:guests.length>0};
 }
 export async function eventAction(request:Request){
  try{
