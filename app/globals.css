@@ -248,6 +248,7 @@ html{font-size:16px}
 @media(max-width:760px){.booking-card{padding:24px 20px}.booking-card h1{font-size:1.5rem}}
 .heading-actions{display:flex;gap:10px;flex-shrink:0}
 .share-modes{margin:4px 0 18px}
+.share-window{margin:0 0 14px}
 .share-row{display:grid;grid-template-columns:minmax(130px,.85fr) 1fr 1fr;gap:12px;align-items:end}
 .share-row>label{display:flex;flex-direction:column;gap:8px;font-size:0.875rem;font-weight:500;color:#877793;margin-bottom:17px}
 .share-row input,.share-row .ui-select.field .ui-select-trigger{padding:10px 7px}
