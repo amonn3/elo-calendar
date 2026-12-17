@@ -78,8 +78,8 @@ export async function publicBooking(token: string, ip = 'local'): Promise<Public
   } catch { return { status: 'error' }; }
 }
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
-// Locks expire quickly: they only stop two people from taking the same slot at the same moment. After that the event itself occupies the calendar.
-const LOCK_MS = 2 * 60_000;
+// Holds expire quickly: they only cover the moments before the new event shows up when the calendars are read again.
+const HOLD_MS = 2 * 60_000;
 // Daily caps count only bookings that were written, so failed or rejected attempts never use them up.
 const DAY_MS = 24 * 60 * 60_000;
 export const BOOKINGS_PER_LINK_PER_DAY = 20;
@@ -116,15 +116,21 @@ export async function book(request: Request, token: string) {
     if (await attemptsOf(emailKey) >= BOOKINGS_PER_EMAIL_PER_DAY) throw new AppError(EMAIL_FULL, 429);
     const slot = (await openSlots(row)).find(s => s.date === data.date && s.start === data.start);
     if (!slot) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
-    await query('DELETE FROM booking_locks WHERE expires_at <= $1', [Date.now()]);
-    const locked = await query('INSERT INTO booking_locks (user_id,event_date,start_time,expires_at) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING user_id', [row.user_id, slot.date, slot.start, Date.now() + LOCK_MS]);
-    if (!locked.length) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
+    // A hold covers the whole slot, so any overlapping booking is refused, even from another link with a different duration.
+    const held = await withOwnerLock(row.user_id, async () => {
+      await query('DELETE FROM booking_holds WHERE expires_at <= $1', [Date.now()]);
+      const overlapping = await query('SELECT 1 FROM booking_holds WHERE user_id=$1 AND event_date=$2 AND start_time < $3 AND end_time > $4', [row.user_id, slot.date, slot.end, slot.start]);
+      if (overlapping.length) return false;
+      await query('INSERT INTO booking_holds (user_id,event_date,start_time,end_time,expires_at) VALUES ($1,$2,$3,$4,$5)', [row.user_id, slot.date, slot.start, slot.end, Date.now() + HOLD_MS]);
+      return true;
+    });
+    if (!held) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
     // The event is written in the owner's language, chosen when the link was created.
     const t = messages[(row.locale as Locale) in messages ? row.locale as Locale : DEFAULT_LOCALE].booking;
     try {
       await createEvent(row.user_id, { id: '', accountId: row.account_id, title: t.eventTitle(row.title, name), date: slot.date, start: slot.start, end: slot.end, location: '', description: t.eventDescription(name, email, note) });
     } catch (error) {
-      await query('DELETE FROM booking_locks WHERE user_id=$1 AND event_date=$2 AND start_time=$3', [row.user_id, slot.date, slot.start]);
+      await query('DELETE FROM booking_holds WHERE user_id=$1 AND event_date=$2 AND start_time=$3 AND end_time=$4', [row.user_id, slot.date, slot.start, slot.end]);
       throw error instanceof AppError && error.status === 403 ? new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503) : error;
     }
     await recordAttempt(linkKey, DAY_MS); await recordAttempt(emailKey, DAY_MS);
