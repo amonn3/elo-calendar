@@ -5,6 +5,8 @@ export const digest = (value: string) => createHash('sha256').update(value).dige
 type ScryptCost = { ln: number; r: number; p: number };
 // Hashes written before the cost was stored (scrypt$salt$hash) used N=2^15, r=8, p=1.
 const LEGACY_COST: ScryptCost = { ln: 15, r: 8, p: 1 };
+// OWASP's current minimum for scrypt: N=2^17 (128 MiB), r=8, p=1. New hashes store their cost so it can be raised again later.
+export const PASSWORD_COST: ScryptCost = { ln: 17, r: 8, p: 1 };
 function derive(password: string, salt: string, cost: ScryptCost): Promise<Buffer> {
   // scrypt needs 128 * N * r bytes; maxmem leaves headroom above that.
   const maxmem = 256 * 2 ** cost.ln * cost.r;
@@ -23,7 +25,10 @@ function parseHash(encoded: string): { cost: ScryptCost; salt: string; hash: str
   if (!/^[a-f\d]{32}$/.test(salt || '') || !/^[a-f\d]{128}$/.test(hash || '')) return null;
   return { cost, salt, hash };
 }
-export async function hashPassword(password: string) { const salt = randomBytes(16).toString('hex'); return `scrypt$${salt}$${(await derive(password, salt, LEGACY_COST)).toString('hex')}`; }
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString('hex'); const { ln, r, p } = PASSWORD_COST;
+  return `scrypt$ln=${ln},r=${r},p=${p}$${salt}$${(await derive(password, salt, PASSWORD_COST)).toString('hex')}`;
+}
 export async function verifyPassword(password: string, encoded: string) {
   const parsed = parseHash(encoded); if (!parsed) return false;
   const candidate = await derive(password, parsed.salt, parsed.cost);
