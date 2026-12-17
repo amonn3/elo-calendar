@@ -123,3 +123,29 @@ test('old hashes still verify and are upgraded at the next successful login', as
   const [row] = await query<{ password_hash: string }>('SELECT password_hash FROM users WHERE email = $1', [payload.email]);
   assert.match(row.password_hash, /^scrypt\$ln=17,/); assert.equal(await verifyPassword(payload.password, row.password_hash), true);
 });
+test('a sealed token copied to another row or column no longer opens', async () => {
+  const sealed = sealToken('refresh-of-connection-a', 'calendar_connections:a:refresh_token');
+  assert.match(sealed, /^v1\.[\w-]{16}\.[\w-]{22}\.[\w-]+$/);
+  assert.throws(() => openToken(sealed, 'calendar_connections:b:refresh_token'));
+  assert.throws(() => openToken(sealed, 'calendar_connections:a:access_token'));
+  assert.equal(openToken(sealed, 'calendar_connections:a:refresh_token'), 'refresh-of-connection-a');
+});
+test('values written before versioning still open, so nothing breaks on deploy', async () => {
+  const { createCipheriv, randomBytes } = await import('node:crypto');
+  const iv = randomBytes(12); const cipher = createCipheriv('aes-256-gcm', Buffer.from(process.env.TOKEN_ENCRYPTION_KEY!, 'base64'), iv);
+  const data = Buffer.concat([cipher.update('old-provider-token', 'utf8'), cipher.final()]);
+  const legacy = [iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), data.toString('base64url')].join('.');
+  assert.equal(openToken(legacy, 'any:context:here'), 'old-provider-token');
+});
+test('the encryption key can be rotated while older values keep opening', async () => {
+  const before = sealToken('sealed-with-v1', 'table:row:column');
+  process.env.TOKEN_ENCRYPTION_KEY_V2 = Buffer.alloc(32, 9).toString('base64'); process.env.TOKEN_ENCRYPTION_KEY_VERSION = '2';
+  try {
+    const after = sealToken('sealed-with-v2', 'table:row:column');
+    assert.match(after, /^v2\./);
+    assert.equal(openToken(after, 'table:row:column'), 'sealed-with-v2');
+    assert.equal(openToken(before, 'table:row:column'), 'sealed-with-v1');
+    delete process.env.TOKEN_ENCRYPTION_KEY_V2;
+    assert.throws(() => openToken(after, 'table:row:column'));
+  } finally { delete process.env.TOKEN_ENCRYPTION_KEY_V2; delete process.env.TOKEN_ENCRYPTION_KEY_VERSION; }
+});
