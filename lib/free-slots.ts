@@ -31,6 +31,17 @@ export function parseShareOptions(data: Record<string, unknown>, today: string):
   if (!TIME.test(workStart) || !TIME.test(workEnd) || minutes(workEnd) - minutes(workStart) < duration) return null;
   return { duration, dateFrom, dateTo, workStart, workEnd, weekdaysOnly: data.weekdaysOnly === true };
 }
+// A rolling link has no fixed dates: it keeps the number of days ahead it opens, and its window is worked out from today on every read,
+// so it moves one day forward each day with no job behind it. The window runs from today to today + days, inclusive, like the issue asks.
+export const ROLLING_DAYS = 15;
+// Today plus `days` must fit in MAX_SHARE_DAYS days, the most one calendar read covers.
+export const MAX_ROLLING_DAYS = MAX_SHARE_DAYS - 1;
+export const rollingWindow = (today: string, days: number) => ({ dateFrom: today, dateTo: addDaysKey(today, days) });
+// A whole number of days between 1 and MAX_ROLLING_DAYS; anything else is 0, which means the link is not rolling.
+export function parseRollingDays(value: unknown) {
+  const days = value === undefined ? ROLLING_DAYS : typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+  return Number.isInteger(days) && days >= 1 && days <= MAX_ROLLING_DAYS ? days : 0;
+}
 // Slots start on the duration grid inside working hours, skip anything that overlaps a timed event from any calendar,
 // and never start before `now` plus a short notice. All-day entries (holidays, trips) do not block time, as in the conflict view.
 export function freeSlots(events: CalendarEvent[], options: ShareOptions, now: { date: string; minutes: number }, noticeMinutes = 60): Slot[] {
