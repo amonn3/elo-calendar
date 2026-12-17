@@ -2,15 +2,32 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, scrypt, timi
 import { AppError } from './config.ts';
 export const randomToken = () => randomBytes(32).toString('base64url');
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
-function derive(password: string, salt: string): Promise<Buffer> {
-  return new Promise((resolve, reject) => scrypt(password, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (error, key) => error ? reject(error) : resolve(key)));
+type ScryptCost = { ln: number; r: number; p: number };
+// Hashes written before the cost was stored (scrypt$salt$hash) used N=2^15, r=8, p=1.
+const LEGACY_COST: ScryptCost = { ln: 15, r: 8, p: 1 };
+function derive(password: string, salt: string, cost: ScryptCost): Promise<Buffer> {
+  // scrypt needs 128 * N * r bytes; maxmem leaves headroom above that.
+  const maxmem = 256 * 2 ** cost.ln * cost.r;
+  return new Promise((resolve, reject) => scrypt(password, salt, 64, { N: 2 ** cost.ln, r: cost.r, p: cost.p, maxmem }, (error, key) => error ? reject(error) : resolve(key)));
 }
-export async function hashPassword(password: string) { const salt = randomBytes(16).toString('hex'); return `scrypt$${salt}$${(await derive(password, salt)).toString('hex')}`; }
+function parseHash(encoded: string): { cost: ScryptCost; salt: string; hash: string } | null {
+  const parts = encoded.split('$');
+  if (parts[0] !== 'scrypt') return null;
+  let cost = LEGACY_COST; let rest = parts.slice(1);
+  if (parts.length === 4) {
+    const match = /^ln=(\d{2}),r=(\d{1,2}),p=(\d)$/.exec(parts[1]); if (!match) return null;
+    cost = { ln: Number(match[1]), r: Number(match[2]), p: Number(match[3]) }; rest = parts.slice(2);
+    if (cost.ln < 14 || cost.ln > 20 || cost.r < 1 || cost.r > 16 || cost.p < 1) return null;
+  } else if (parts.length !== 3) return null;
+  const [salt, hash] = rest;
+  if (!/^[a-f\d]{32}$/.test(salt || '') || !/^[a-f\d]{128}$/.test(hash || '')) return null;
+  return { cost, salt, hash };
+}
+export async function hashPassword(password: string) { const salt = randomBytes(16).toString('hex'); return `scrypt$${salt}$${(await derive(password, salt, LEGACY_COST)).toString('hex')}`; }
 export async function verifyPassword(password: string, encoded: string) {
-  const [algorithm, salt, hash] = encoded.split('$');
-  if (algorithm !== 'scrypt' || !/^[a-f\d]{32}$/.test(salt || '') || !/^[a-f\d]{128}$/.test(hash || '')) return false;
-  const candidate = await derive(password, salt);
-  return timingSafeEqual(candidate, Buffer.from(hash, 'hex'));
+  const parsed = parseHash(encoded); if (!parsed) return false;
+  const candidate = await derive(password, parsed.salt, parsed.cost);
+  return timingSafeEqual(candidate, Buffer.from(parsed.hash, 'hex'));
 }
 function encryptionKey() {
   const key = Buffer.from(process.env.TOKEN_ENCRYPTION_KEY || '', 'base64');
