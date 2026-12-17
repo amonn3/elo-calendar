@@ -1,5 +1,11 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { zonedClock } from '../lib/calendar.ts';
+import { authAction, getSession } from '../lib/server/auth.ts';
+import { createBookingLink, listBookingLinks, publicBooking } from '../lib/server/booking.ts';
+import { query } from '../lib/server/database.ts';
+import { forgetSlots } from '../lib/server/slot-cache.ts';
 import { MAX_ROLLING_DAYS, ROLLING_DAYS, freeSlots, parseRollingDays, rollingWindow } from '../lib/free-slots.ts';
 // The rolling window is worked out from the day it is read; every test here passes that day in, so no test depends on the real clock.
 const hours={duration:60,workStart:'09:00',workEnd:'18:00',weekdaysOnly:true};
@@ -30,4 +36,50 @@ test('the days ahead of a rolling link are a whole number between 1 and 30',()=>
  assert.equal(parseRollingDays(undefined),ROLLING_DAYS);assert.equal(parseRollingDays(15),15);assert.equal(parseRollingDays('7'),7);
  assert.equal(parseRollingDays(MAX_ROLLING_DAYS),30);
  for(const bad of [0,-1,31,1.5,'x',null,true])assert.equal(parseRollingDays(bad),0,String(bad));
+});
+// The same window end to end: a link created today, read today and again tomorrow, with the clock moved by node:test.
+const base='http://127.0.0.1:5173';
+const req=(path:string,cookie='',method='POST',data?:unknown)=>new Request(base+path,{method,headers:{origin:base,cookie,'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
+const DAY=24*60*60_000;
+const later=(key:string,n:number)=>{const d=new Date(`${key}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+async function owner(){
+ const tag=randomUUID();
+ const created=await authAction(req('/api/auth/register','','POST',{email:`rolling-${tag}@example.com`,name:'Rosa Rolling',password:'strong-rolling-password'}),'register');const cookie=created.headers.get('set-cookie')!;const userId=(await getSession(cookie))!.user.id;
+ const calendar=`rolling-${tag}`;await query('INSERT INTO custom_calendars (id,user_id,name,color,created_at) VALUES ($1,$2,$3,$4,$5)',[calendar,userId,'Reuniões','#7855d7',Date.now()]);
+ return {cookie,accountId:`custom:${calendar}`};
+}
+const rollingLink=(o:{cookie:string;accountId:string},extra:Record<string,unknown>={})=>createBookingLink(req('/api/booking-links',o.cookie,'POST',{title:'Agende comigo',duration:60,rolling:true,workStart:'09:00',workEnd:'18:00',weekdaysOnly:false,accountId:o.accountId,...extra}));
+const tokenOf=(url:string)=>new URL(url).pathname.split('/').pop()!;
+const lastDay=async(token:string,id:string)=>{forgetSlots(id);const page=await publicBooking(token);assert.equal(page.status,'ok');return page.status==='ok'?page.slots.at(-1)!.date:'';};
+test('a rolling link shows today + 15 days, and tomorrow + 15 days the next day, with no action from the owner',async()=>{
+ await query('DELETE FROM rate_limits');const o=await owner();
+ const response=await rollingLink(o);assert.equal(response.status,201);const {id,url}=await response.json();
+ const today=zonedClock(new Date()).date;
+ assert.equal(await lastDay(tokenOf(url),id),later(today,15));
+ const listed=(await (await listBookingLinks(req('/api/booking-links',o.cookie,'GET'))).json()).links[0];
+ assert.deepEqual({rollingDays:listed.rollingDays,dateFrom:listed.dateFrom,dateTo:listed.dateTo},{rollingDays:15,dateFrom:today,dateTo:later(today,15)});
+ mock.timers.enable({apis:['Date'],now:Date.now()+DAY});
+ try{
+  assert.equal(zonedClock(new Date()).date,later(today,1));
+  assert.equal(await lastDay(tokenOf(url),id),later(today,16));
+  assert.equal((await (await listBookingLinks(req('/api/booking-links',o.cookie,'GET'))).json()).links[0].dateFrom,later(today,1),'the list shows the window of the day');
+  // Past any fixed link's last possible day (the session has expired by then, so only the public page is read).
+  mock.timers.setTime(Date.now()+40*DAY);
+  assert.equal(await lastDay(tokenOf(url),id),later(today,56),'a rolling link never ends');
+ }finally{mock.timers.reset();}
+});
+test('a rolling link takes its own number of days, between 1 and 30',async()=>{
+ await query('DELETE FROM rate_limits');const o=await owner();const today=zonedClock(new Date()).date;
+ const week=await rollingLink(o,{rollingDays:7});assert.equal(week.status,201);const {id,url}=await week.json();
+ assert.equal(await lastDay(tokenOf(url),id),later(today,7));
+ for(const rollingDays of [0,31,'x'])assert.equal((await rollingLink(o,{rollingDays})).status,400,String(rollingDays));
+ assert.equal((await rollingLink(o,{workStart:'18:00',workEnd:'09:00'})).status,400,'working hours are checked like any link');
+});
+test('a link with fixed dates still ends on its last day',async()=>{
+ const o=await owner();const today=zonedClock(new Date()).date;
+ const fixed=await createBookingLink(req('/api/booking-links',o.cookie,'POST',{title:'Período fixo',duration:60,dateFrom:today,dateTo:today,workStart:'09:00',workEnd:'18:00',weekdaysOnly:false,accountId:o.accountId}));
+ const {url}=await fixed.json();
+ assert.equal((await (await listBookingLinks(req('/api/booking-links',o.cookie,'GET'))).json()).links[0].rollingDays,0);
+ mock.timers.enable({apis:['Date'],now:Date.now()+DAY});
+ try{assert.equal((await publicBooking(tokenOf(url))).status,'gone');}finally{mock.timers.reset();}
 });
