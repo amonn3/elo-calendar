@@ -4,7 +4,7 @@ import { type CalendarEvent, zonedClock } from '../lib/calendar.ts';
 import { MAX_SPOTS, freeSlots, isDateKey, parseShareOptions, shiftDateKey, slotRange, toUtc } from '../lib/free-slots.ts';
 import { authAction, getSession } from '../lib/server/auth.ts';
 import { book, createBookingLink, deleteBookingLink, listBookingLinks, publicBooking } from '../lib/server/booking.ts';
-import { calendlyAccessToken, finishCalendly, getCalendly, shareFreeTimes, startCalendly } from '../lib/server/calendly.ts';
+import { calendlyAccessToken, disconnectCalendly, finishCalendly, getCalendly, shareFreeTimes, startCalendly } from '../lib/server/calendly.ts';
 import { listCustomCalendars } from '../lib/server/custom-calendars.ts';
 import { openToken, tokenContext } from '../lib/server/crypto.ts';
 const openCalendlyRefresh=(userId:string,value:string)=>openToken(value,tokenContext('calendly_connections',userId,'refresh_token'));
@@ -117,6 +117,16 @@ test('Calendly connection uses PKCE, stores encrypted tokens and creates a link 
  }finally{globalThis.fetch=remoteFetch;}
 });
 
+test('disconnecting Calendly revokes the refresh token with the client credentials',async()=>{
+ const remoteFetch=globalThis.fetch;let sent:URLSearchParams|null=null;
+ globalThis.fetch=(async(input:RequestInfo|URL,init?:RequestInit)=>{assert.equal(String(input),'https://auth.calendly.com/oauth/revoke');sent=new URLSearchParams(String(init?.body));return Response.json({});}) as typeof fetch;
+ try{
+  assert.equal((await disconnectCalendly(req('/api/calendly',cookie,'DELETE'))).status,200);
+  assert.equal(await getCalendly(userId),null);
+  const params=sent as unknown as URLSearchParams;
+  assert.equal(params.get('token'),'cal-refresh-2');assert.equal(params.get('client_id'),'calendly-client');assert.equal(params.get('client_secret'),'calendly-secret');
+ }finally{globalThis.fetch=remoteFetch;}
+});
 test('a cleared or impossible date is not a date key',()=>{
  assert.equal(isDateKey('2026-12-16'),true);assert.equal(isDateKey('2028-02-29'),true);
  assert.equal(isDateKey(''),false);assert.equal(isDateKey('2026-02-30'),false);assert.equal(isDateKey('2026-13-01'),false);assert.equal(isDateKey('0000-00-00'),false);assert.equal(isDateKey('16/12/2026'),false);
