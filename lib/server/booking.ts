@@ -12,6 +12,7 @@ import { digest, openToken, randomToken, sealToken, tokenContext } from './crypt
 import { query } from './database.ts';
 import { cacheSlots, cachedSlots, forgetSlots } from './slot-cache.ts';
 import { assertWritable, createEvent } from './event-actions.ts';
+import { slotTaken, withOwnerLock } from './booking-lock.ts';
 // Native booking links: the owner opens a day and time window, picks the calendar that receives the bookings, and shares /agendar/<token>.
 // The public page shows only free slots (never event titles); each booking re-checks every calendar before writing.
 type LinkRow = { id: string; user_id: string; token: string; title: string; duration: number; date_from: string; date_to: string; work_start: string; work_end: string; weekdays_only: number; account_id: string; locale: string; created_at: number };
@@ -86,19 +87,6 @@ export const BOOKINGS_PER_LINK_PER_DAY = 20;
 export const BOOKINGS_PER_EMAIL_PER_DAY = 2;
 const LINK_FULL = 'Este link atingiu o limite de agendamentos de hoje. Tente novamente amanhã.';
 const EMAIL_FULL = 'Você já fez o máximo de agendamentos permitido neste link hoje.';
-// Only one booking per owner runs its check-and-hold step at a time; the lock expires on its own if a request dies midway.
-const OWNER_LOCK_MS = 15_000;
-async function withOwnerLock<T>(userId: string, work: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    await query('DELETE FROM booking_owner_locks WHERE expires_at <= $1', [Date.now()]);
-    const taken = await query('INSERT INTO booking_owner_locks (user_id, expires_at) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING user_id', [userId, Date.now() + OWNER_LOCK_MS]);
-    if (taken.length) break;
-    if (attempt >= 20) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
-    await new Promise(resolve => setTimeout(resolve, 50));
-  }
-  try { return await work(); }
-  finally { await query('DELETE FROM booking_owner_locks WHERE user_id = $1', [userId]); }
-}
 export async function book(request: Request, token: string) {
   try {
     assertSameOrigin(request);
@@ -116,11 +104,8 @@ export async function book(request: Request, token: string) {
     if (await attemptsOf(emailKey) >= BOOKINGS_PER_EMAIL_PER_DAY) throw new AppError(EMAIL_FULL, 429);
     const slot = (await openSlots(row)).find(s => s.date === data.date && s.start === data.start);
     if (!slot) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
-    // A hold covers the whole slot, so any overlapping booking is refused, even from another link with a different duration.
     const held = await withOwnerLock(row.user_id, async () => {
-      await query('DELETE FROM booking_holds WHERE expires_at <= $1', [Date.now()]);
-      const overlapping = await query('SELECT 1 FROM booking_holds WHERE user_id=$1 AND event_date=$2 AND start_time < $3 AND end_time > $4', [row.user_id, slot.date, slot.end, slot.start]);
-      if (overlapping.length) return false;
+      if (await slotTaken(row.user_id, slot.date, slot.start, slot.end)) return false;
       await query('INSERT INTO booking_holds (user_id,event_date,start_time,end_time,expires_at) VALUES ($1,$2,$3,$4,$5)', [row.user_id, slot.date, slot.start, slot.end, Date.now() + HOLD_MS]);
       return true;
     });
