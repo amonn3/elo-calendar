@@ -3,7 +3,7 @@ import { AppError, appOrigin, assertSameOrigin, failure, json } from './config.t
 import { cookieValue, requireSession } from './auth.ts';
 import { digest, openToken, randomToken, sealToken, tokenContext } from './crypto.ts';
 import { query } from './database.ts';
-import { exchangeToken, providerConfig, providerFetch, type Provider } from './providers.ts';
+import { exchangeToken, providerConfig, providerFetch, revokeToken, type Provider } from './providers.ts';
 export type Connection = { id: string; user_id: string; provider: Provider; provider_user_id: string; email: string; name: string; color: string; access_token: string; refresh_token: string; expires_at: number };
 export const publicConnection = (c: Connection) => ({ id: c.id, name: c.name, email: c.email, provider: c.provider === 'google' ? 'Google' as const : 'Microsoft' as const, color: c.color });
 export async function listConnections(userId: string) { return query<Connection>('SELECT * FROM calendar_connections WHERE user_id = $1 ORDER BY id', [userId]); }
@@ -11,6 +11,16 @@ export async function ownedConnection(userId: string, id: string) { const [c] = 
 // Each connection's tokens are sealed to its own row and column.
 const seal = (id: string, column: 'access_token' | 'refresh_token', value: string) => sealToken(value, tokenContext('calendar_connections', id, column));
 const open = (id: string, column: 'access_token' | 'refresh_token', value: string) => openToken(value, tokenContext('calendar_connections', id, column));
+// Forgets the connection first, so it is gone even when the provider is slow, then ends the grant at the provider.
+export async function removeConnection(userId: string, id: string) {
+  const [removed] = await query<Connection>('DELETE FROM calendar_connections WHERE id=$1 AND user_id=$2 RETURNING *', [id, userId]);
+  if (!removed) return false;
+  // The refresh token outlives the access token, so revoking it ends the whole grant.
+  let token = '';
+  try { token = open(removed.id, 'refresh_token', removed.refresh_token) || open(removed.id, 'access_token', removed.access_token); } catch { /* A token that cannot be opened cannot be revoked either. */ }
+  await revokeToken(removed.provider, token);
+  return true;
+}
 const refreshing = new Map<string, Promise<string>>();
 export async function accessToken(connection: Connection) {
   if (Number(connection.expires_at) > Date.now() + 60_000) return open(connection.id, 'access_token', connection.access_token);
