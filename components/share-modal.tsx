@@ -8,7 +8,7 @@ import { useI18n } from './i18n';
 import { Select } from './select';
 export type CalendlyStatus = { configured: boolean; connected: boolean; name: string; email: string };
 type Api = <T>(url: string, init?: RequestInit) => Promise<T>;
-type BookingLink = { id: string; url: string; title: string; duration: number; dateFrom: string; dateTo: string; workStart: string; workEnd: string; accountId: string };
+type BookingLink = { id: string; url: string; title: string; duration: number; dateFrom: string; dateTo: string; workStart: string; workEnd: string; accountId: string; requireApproval?: boolean };
 type Mode = 'elo' | 'calendly';
 const jsonInit = (method: string, data?: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
 // Both modes share the same window (days and hours) and free-slot rules; the elo link also lets the owner choose the calendar that receives the event.
@@ -16,7 +16,7 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
   const { t: { share: t }, intl } = useI18n();
   const writable = accounts.filter(a => a.writable && !a.hidden);
   const [mode, setMode] = useState<Mode>('elo');
-  const [form, setForm] = useState({ title: t.defaultName(userName.split(' ')[0]), duration: 30, dateFrom: today, dateTo: shiftDateKey(today, 6), workStart: '09:00', workEnd: '18:00', weekdaysOnly: true, accountId: writable[0]?.id ?? '' });
+  const [form, setForm] = useState({ title: t.defaultName(userName.split(' ')[0]), duration: 30, dateFrom: today, dateTo: shiftDateKey(today, 6), workStart: '09:00', workEnd: '18:00', weekdaysOnly: true, accountId: writable[0]?.id ?? '', requireApproval: false });
   const [result, setResult] = useState<{ url: string; summary: string } | null>(null);
   const [links, setLinks] = useState<BookingLink[]>([]);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [calendlyFailed, setCalendlyFailed] = useState(false);
@@ -62,6 +62,8 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
           <label className="check-row"><input type="checkbox" checked={form.weekdaysOnly} onChange={e => set('weekdaysOnly', e.target.checked)}/> {t.weekdaysOnly}</label></div>
         {mode === 'elo' ? (writable.length ? <label>{t.destination}<Select label={t.destination} value={form.accountId} onChange={id => set('accountId', id)} options={writable.map(a => ({ value: a.id, label: `${a.name} — ${a.email}` }))}/></label> : <p className="form-error">{t.noWritable}</p>)
           : <p className="share-hint">{t.calendlyDestination}</p>}
+        {/* Calendly confirms bookings on its own side, so approval exists only for elo links. */}
+        {mode === 'elo' && <><label className="check-row"><input type="checkbox" checked={form.requireApproval} onChange={e => set('requireApproval', e.target.checked)}/> {t.requireApproval}</label><p className="share-hint">{t.requireApprovalHint}</p></>}
       </fieldset>}
       {mode === 'elo' && <div className="demo-note"><ShieldCheck size={16}/><span>{t.eloIntro}</span></div>}
       {/* Only the Calendly link is a snapshot; the elo link recalculates free time on every visit. */}
@@ -72,6 +74,6 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
         {(mode === 'elo' || calendly.connected) && <button className="primary-button" type="submit" disabled={busy || !canCreate}>{busy ? <LoaderCircle className="spin" size={16}/> : <Check size={16}/>} {busy ? t.creating : t.create}</button>}
       </div>
     </form>}
-    {links.length > 0 && <section className="share-links"><h3>{t.yourLinks}</h3>{links.map(l => <div key={l.id} className="share-link"><span><strong>{l.title}</strong><small>{t.linkSummary(short(l.dateFrom), short(l.dateTo), l.workStart, l.workEnd)} · {t.minutes(l.duration)}</small></span><button type="button" className="icon-button" aria-label={t.copyLink(l.title)} onClick={() => copy(l.url)}><Copy size={14}/></button><button type="button" className="icon-button" aria-label={t.revoke(l.title)} onClick={() => revoke(l)}><Trash2 size={14}/></button></div>)}</section>}
+    {links.length > 0 && <section className="share-links"><h3>{t.yourLinks}</h3>{links.map(l => <div key={l.id} className="share-link"><span><strong>{l.title}</strong><small>{t.linkSummary(short(l.dateFrom), short(l.dateTo), l.workStart, l.workEnd)} · {t.minutes(l.duration)}{l.requireApproval ? ` · ${t.withApproval}` : ''}</small></span><button type="button" className="icon-button" aria-label={t.copyLink(l.title)} onClick={() => copy(l.url)}><Copy size={14}/></button><button type="button" className="icon-button" aria-label={t.revoke(l.title)} onClick={() => revoke(l)}><Trash2 size={14}/></button></div>)}</section>}
   </>;
 }
