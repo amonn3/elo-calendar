@@ -40,8 +40,16 @@ export async function verifyPassword(password: string, encoded: string) {
   const candidate = await derive(password, parsed.salt, parsed.cost);
   return timingSafeEqual(candidate, Buffer.from(parsed.hash, 'hex'));
 }
-function encryptionKey() {
-  const key = Buffer.from(process.env.TOKEN_ENCRYPTION_KEY || '', 'base64');
+// Key rotation: TOKEN_ENCRYPTION_KEY_VERSION names the key that seals new values (default 1). Each version reads
+// TOKEN_ENCRYPTION_KEY_V<n>; version 1 falls back to TOKEN_ENCRYPTION_KEY. Older versions stay configured until their values are resealed.
+function currentKeyVersion() {
+  const version = Number(process.env.TOKEN_ENCRYPTION_KEY_VERSION || 1);
+  if (!Number.isInteger(version) || version < 1 || version > 999) throw new AppError('A proteção das credenciais OAuth ainda não foi configurada no servidor.', 503);
+  return version;
+}
+function encryptionKey(version = 1) {
+  const configured = process.env[`TOKEN_ENCRYPTION_KEY_V${version}`] || (version === 1 ? process.env.TOKEN_ENCRYPTION_KEY : '');
+  const key = Buffer.from(configured || '', 'base64');
   if (key.length !== 32) throw new AppError('A proteção das credenciais OAuth ainda não foi configurada no servidor.', 503);
   return key;
 }
@@ -49,17 +57,18 @@ function encryptionKey() {
 // authenticated data, so a value copied into another row or column no longer opens.
 const SEALED = /^v(\d{1,3})\.([\w-]{16})\.([\w-]{22})\.([\w-]*)$/;
 export function sealToken(value: string, context: string) {
-  const iv = randomBytes(12); const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv, { authTagLength: 16 });
+  const version = currentKeyVersion();
+  const iv = randomBytes(12); const cipher = createCipheriv('aes-256-gcm', encryptionKey(version), iv, { authTagLength: 16 });
   cipher.setAAD(Buffer.from(context, 'utf8'));
   const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-  return ['v1', iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), encrypted.toString('base64url')].join('.');
+  return [`v${version}`, iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), encrypted.toString('base64url')].join('.');
 }
 export function openToken(value: string, context: string) {
   const sealed = SEALED.exec(value);
   // Values written before versioning (<iv>.<tag>.<data>, no context) still open; they are sealed again at their next write.
   if (!sealed) return decrypt(value);
-  const [, , iv, tag, encrypted] = sealed;
-  const cipher = createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(iv, 'base64url'), { authTagLength: 16 });
+  const [, version, iv, tag, encrypted] = sealed;
+  const cipher = createDecipheriv('aes-256-gcm', encryptionKey(Number(version)), Buffer.from(iv, 'base64url'), { authTagLength: 16 });
   cipher.setAAD(Buffer.from(context, 'utf8')); cipher.setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([cipher.update(Buffer.from(encrypted, 'base64url')), cipher.final()]).toString('utf8');
 }
