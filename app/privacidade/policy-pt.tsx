@@ -72,7 +72,8 @@ export function PolicyPt({ contact }: { contact: string }) {
         <strong>Links de agendamento.</strong> Se você criar um link de agendamento do elo, quem tiver o link vê só o
         seu nome e os horários livres dentro da janela que você escolheu, nunca títulos ou detalhes dos seus eventos.
         O nome, o e-mail e a mensagem de quem agenda vão para a descrição do evento criado na agenda que você escolheu.
-        Você pode desativar o link a qualquer momento.
+        Quando essa agenda é do Google ou da Microsoft, quem agenda também entra como convidado e o provedor envia o
+        convite por e-mail. Você pode desativar o link a qualquer momento.
       </p>
       <p>
         <strong>Calendly.</strong> Se você conectar o Calendly, o elo guarda os tokens dessa conexão criptografados e
