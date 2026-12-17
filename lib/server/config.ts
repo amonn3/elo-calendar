@@ -28,6 +28,9 @@ export function failure(error: unknown, request?: Request) {
 }
 export async function body(request: Request, limit = 16_384): Promise<Record<string, unknown>> {
   if (!request.headers.get('content-type')?.includes('application/json')) throw new AppError('Envie os dados como JSON.', 415);
+  // A declared size above the limit is refused before anything is read.
+  const declared = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > limit) throw new AppError('Solicitação muito grande.', 413);
   const text = await request.text();
   if (text.length > limit) throw new AppError('Solicitação muito grande.', 413);
   try { const value = JSON.parse(text); if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(); return value; }
