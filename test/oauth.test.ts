@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { authAction, getSession } from '../lib/server/auth.ts';
-import { startConnection, finishConnection, listConnections, ownedConnection, accessToken } from '../lib/server/connections.ts';
+import { startConnection, finishConnection, listConnections, ownedConnection, accessToken, removeConnection } from '../lib/server/connections.ts';
 import { eventAction } from '../lib/server/event-actions.ts';
 import { calendarKey, listCalendars, listEvents } from '../lib/server/calendar-sync.ts';
 import { query } from '../lib/server/database.ts';
@@ -70,4 +70,16 @@ test('an unknown provider in the callback path never reaches a Set-Cookie header
  assert.match(forged.headers.get('location')!,/connection_error/);assert.equal(forged.headers.get('set-cookie'),null);
  const known=await finishConnection(req('/api/connections/google/callback?state=s',cookie,'GET'),'google');
  assert.match(known.headers.get('set-cookie')!,/^elo-oauth-google=; /);
+});
+test('removing a Google connection revokes its refresh token at Google and forgets it even when Google fails',async()=>{
+ const revoked:string[]=[];
+ globalThis.fetch=(async(input:RequestInfo|URL,init?:RequestInit)=>{
+  assert.equal(String(input),'https://oauth2.googleapis.com/revoke');revoked.push(new URLSearchParams(String(init?.body)).get('token')!);
+  return new Response('unavailable',{status:503});
+ }) as typeof fetch;
+ try{
+  assert.equal(await removeConnection('someone-else',connectionId),false);assert.deepEqual(revoked,[]);
+  assert.equal(await removeConnection(userId,connectionId),true);
+  assert.deepEqual(revoked,['rotated-refresh']);assert.equal((await listConnections(userId)).length,0);
+ }finally{globalThis.fetch=remoteFetch;}
 });
