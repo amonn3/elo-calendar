@@ -15,11 +15,11 @@ import { assertWritable, createEvent } from './event-actions.ts';
 import { slotTaken, withOwnerLock } from './booking-lock.ts';
 // Native booking links: the owner opens a day and time window, picks the calendar that receives the bookings, and shares /agendar/<token>.
 // The public page shows only free slots (never event titles); each booking re-checks every calendar before writing.
-type LinkRow = { id: string; user_id: string; token: string; title: string; duration: number; date_from: string; date_to: string; work_start: string; work_end: string; weekdays_only: number; account_id: string; locale: string; created_at: number };
+type LinkRow = { id: string; user_id: string; token: string; title: string; duration: number; date_from: string; date_to: string; work_start: string; work_end: string; weekdays_only: number; account_id: string; locale: string; requires_approval: number; created_at: number };
 const TOKEN = /^[\w-]{43}$/;
 const bookingUrl = (token: string) => `${appOrigin()}/agendar/${token}`;
 const optionsOf = (row: LinkRow): ShareOptions => ({ duration: Number(row.duration), dateFrom: row.date_from, dateTo: row.date_to, workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)) });
-const publicLink = (row: LinkRow) => ({ id: row.id, url: bookingUrl(openToken(row.token, tokenContext('booking_links', row.id, 'token'))), title: row.title, duration: Number(row.duration), dateFrom: row.date_from, dateTo: row.date_to, workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)), accountId: row.account_id });
+const publicLink = (row: LinkRow) => ({ id: row.id, url: bookingUrl(openToken(row.token, tokenContext('booking_links', row.id, 'token'))), title: row.title, duration: Number(row.duration), dateFrom: row.date_from, dateTo: row.date_to, workStart: row.work_start, workEnd: row.work_end, weekdaysOnly: Boolean(Number(row.weekdays_only)), accountId: row.account_id, requireApproval: Boolean(Number(row.requires_approval)) });
 export async function createBookingLink(request: Request) {
   try {
     assertSameOrigin(request); const { user } = await requireSession(request); const data = await body(request);
@@ -29,9 +29,11 @@ export async function createBookingLink(request: Request) {
     const accountId = typeof data.accountId === 'string' ? data.accountId : '';
     if (!accountId || accountId.length > 4096) throw new AppError('Escolha a agenda que vai receber os agendamentos.');
     await assertWritable(user.id, accountId);
+    // With approval, a booking waits for the owner instead of going straight into the calendar.
+    const requireApproval = data.requireApproval === true;
     const token = randomToken(); const id = randomUUID();
-    await query('INSERT INTO booking_links (id,user_id,token_hash,token,title,duration,date_from,date_to,work_start,work_end,weekdays_only,account_id,locale,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
-      [id, user.id, digest(token), sealToken(token, tokenContext('booking_links', id, 'token')), title, options.duration, options.dateFrom, options.dateTo, options.workStart, options.workEnd, options.weekdaysOnly ? 1 : 0, accountId, requestLocale(request), Date.now()]);
+    await query('INSERT INTO booking_links (id,user_id,token_hash,token,title,duration,date_from,date_to,work_start,work_end,weekdays_only,account_id,locale,requires_approval,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)',
+      [id, user.id, digest(token), sealToken(token, tokenContext('booking_links', id, 'token')), title, options.duration, options.dateFrom, options.dateTo, options.workStart, options.workEnd, options.weekdaysOnly ? 1 : 0, accountId, requestLocale(request), requireApproval ? 1 : 0, Date.now()]);
     return json({ id, url: bookingUrl(token) }, 201);
   } catch (error) { return failure(error, request); }
 }
