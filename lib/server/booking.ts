@@ -127,14 +127,16 @@ export async function book(request: Request, token: string) {
     if (!held) throw new AppError('Este horário não está mais livre. Escolha outro.', 409);
     // The event is written in the owner's language, chosen when the link was created.
     const t = messages[(row.locale as Locale) in messages ? row.locale as Locale : DEFAULT_LOCALE].booking;
+    // The booker is invited, so the meeting lands on both sides; the owner organizes it from the link's calendar.
+    let invited: boolean;
     try {
-      await createEvent(row.user_id, { id: '', accountId: row.account_id, title: t.eventTitle(row.title, name), date: slot.date, start: slot.start, end: slot.end, location: '', description: t.eventDescription(name, email, note) });
+      ({ invited } = await createEvent(row.user_id, { id: '', accountId: row.account_id, title: t.eventTitle(row.title, name), date: slot.date, start: slot.start, end: slot.end, location: '', description: t.eventDescription(name, email, note) }, [{ name, email }]));
     } catch (error) {
       await query('DELETE FROM booking_holds WHERE user_id=$1 AND event_date=$2 AND start_time=$3 AND end_time=$4', [row.user_id, slot.date, slot.start, slot.end]);
       throw error instanceof AppError && error.status === 403 ? new AppError('Os horários deste link estão indisponíveis no momento. Tente novamente em instantes.', 503) : error;
     }
     await recordAttempt(linkKey, DAY_MS); await recordAttempt(emailKey, DAY_MS);
     forgetSlots(row.id);
-    return json({ date: slot.date, start: slot.start, end: slot.end }, 201);
+    return json({ date: slot.date, start: slot.start, end: slot.end, invited }, 201);
   } catch (error) { return failure(error, request); }
 }
