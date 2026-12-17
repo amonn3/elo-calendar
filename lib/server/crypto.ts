@@ -29,6 +29,12 @@ export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString('hex'); const { ln, r, p } = PASSWORD_COST;
   return `scrypt$ln=${ln},r=${r},p=${p}$${salt}$${(await derive(password, salt, PASSWORD_COST)).toString('hex')}`;
 }
+// True for hashes made with a lower cost than today's, so they can be upgraded at the next successful login.
+export function needsRehash(encoded: string) {
+  const parsed = parseHash(encoded); if (!parsed) return false;
+  const { ln, r, p } = parsed.cost;
+  return ln < PASSWORD_COST.ln || r < PASSWORD_COST.r || p < PASSWORD_COST.p;
+}
 export async function verifyPassword(password: string, encoded: string) {
   const parsed = parseHash(encoded); if (!parsed) return false;
   const candidate = await derive(password, parsed.salt, parsed.cost);
