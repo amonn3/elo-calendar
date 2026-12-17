@@ -171,3 +171,17 @@ test('public booking page views are limited per IP',async()=>{
  assert.equal((await publicBooking('x'.repeat(43),'192.0.2.9')).status,'limited');
  assert.equal((await publicBooking('x'.repeat(43),'192.0.2.10')).status,'gone');
 });
+test('simultaneous bookings on links with different durations cannot overlap',async()=>{
+ await query('DELETE FROM rate_limits');
+ const day=plus(today(),5);const make=async(duration:number)=>{const created=await (await createBookingLink(req('/api/booking-links',cookie,'POST',{title:`Dur ${duration}`,duration,dateFrom:day,dateTo:day,workStart:'10:00',workEnd:'12:00',weekdaysOnly:false,accountId}))).json();return new URL(created.url).pathname.split('/').pop()!;};
+ const hour=await make(60);const half=await make(30);
+ const [a,b]=await Promise.all([
+  book(req(`/api/book/${hour}`,'','POST',{date:day,start:'10:00',name:'Long Guest',email:'long@example.com'}),hour),
+  book(req(`/api/book/${half}`,'','POST',{date:day,start:'10:30',name:'Short Guest',email:'short@example.com'}),half),
+ ]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ const {events}=await listCustomCalendars(userId,day,plus(day,1));assert.equal(events.filter(e=>e.start<'11:00'&&e.end>'10:00').length,1);
+ // A slot that does not overlap is still accepted right away.
+ assert.equal((await book(req(`/api/book/${half}`,'','POST',{date:day,start:'11:30',name:'Later Guest',email:'later@example.com'}),half)).status,201);
+ assert.equal((await query('SELECT user_id FROM booking_owner_locks')).length,0);
+});
