@@ -229,6 +229,7 @@ html{font-size:16px}
 .booking-card{width:100%;max-width:760px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:34px 36px}
 .booking-card h1{font-family:'Manrope',sans-serif;font-size:1.75rem;margin:10px 0 8px}
 .booking-intro,.booking-message{color:var(--secondary);font-size:0.9375rem;line-height:1.7;margin:0}
+.booking-another{margin-top:22px}
 .booking-zone{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:0.8125rem;margin:10px 0 24px}
 .booking-days{display:flex;flex-direction:column;gap:22px}
 .booking-days h2{font-size:0.875rem;font-weight:600;color:var(--ink);margin:0 0 10px}
