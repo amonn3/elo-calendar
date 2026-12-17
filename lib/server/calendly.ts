@@ -11,6 +11,7 @@ import { query } from './database.ts';
 // https://developer.calendly.com/api-docs/calendly-api/event-types/create-one-off-event-type
 const AUTHORIZE = 'https://auth.calendly.com/oauth/authorize';
 const TOKEN = 'https://auth.calendly.com/oauth/token';
+const REVOKE = 'https://auth.calendly.com/oauth/revoke';
 const API = 'https://api.calendly.com';
 const SCOPE = 'users:read event_types:write';
 export type CalendlyRow = { user_id: string; calendly_user_uri: string; name: string; email: string; scheduling_url: string; access_token: string; refresh_token: string; expires_at: number };
@@ -91,10 +92,20 @@ export async function finishCalendly(request: Request) {
   } catch { /* Tokens and provider responses never go into the URL or logs. */ }
   return new Response(null, { status: 303, headers: { Location: `${appOrigin()}${destination}`, 'Set-Cookie': flowCookie('', 0), 'Cache-Control': 'no-store' } });
 }
+// Ends the grant at Calendly after the row is gone. Best effort, like the Google revocation:
+// https://developer.calendly.com/api-docs/calendly-api/oauth/revoke-access-token
+async function revokeCalendly(row: CalendlyRow) {
+  try {
+    const config = calendlyConfig();
+    const token = openCalendly(row.user_id, 'refresh_token', row.refresh_token);
+    await fetch(REVOKE, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: config.id, client_secret: config.secret, token }), cache: 'no-store', signal: AbortSignal.timeout(5_000) });
+  } catch { /* Already revoked, unconfigured or unreachable: the tokens are gone from elo either way. */ }
+}
 export async function disconnectCalendly(request: Request) {
   try {
     assertSameOrigin(request); const { user } = await requireSession(request);
-    await query('DELETE FROM calendly_connections WHERE user_id=$1', [user.id]);
+    const [removed] = await query<CalendlyRow>('DELETE FROM calendly_connections WHERE user_id=$1 RETURNING *', [user.id]);
+    if (removed) await revokeCalendly(removed);
     return json({ ok: true });
   } catch (error) { return failure(error, request); }
 }
