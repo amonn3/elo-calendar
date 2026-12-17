@@ -26,13 +26,25 @@ export function failure(error: unknown, request?: Request) {
   console.error('elo_request_failed', error instanceof Error ? error.name : 'UnknownError');
   return json({ error: translateServerMessage('Não foi possível concluir. Tente novamente em instantes.', locale) }, 500);
 }
+// Reads the body as a stream and stops at the byte limit, so a body without (or lying about) its size is never buffered whole.
+async function readText(request: Request, limit: number) {
+  const reader = request.body?.getReader(); if (!reader) return '';
+  const chunks: Uint8Array[] = []; let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    size += value.byteLength;
+    if (size > limit) { await reader.cancel(); throw new AppError('Solicitação muito grande.', 413); }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
 export async function body(request: Request, limit = 16_384): Promise<Record<string, unknown>> {
   if (!request.headers.get('content-type')?.includes('application/json')) throw new AppError('Envie os dados como JSON.', 415);
   // A declared size above the limit is refused before anything is read.
   const declared = Number(request.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > limit) throw new AppError('Solicitação muito grande.', 413);
-  const text = await request.text();
-  if (text.length > limit) throw new AppError('Solicitação muito grande.', 413);
+  const text = await readText(request, limit);
   try { const value = JSON.parse(text); if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(); return value; }
   catch { throw new AppError('Dados inválidos.'); }
 }
