@@ -149,3 +149,34 @@ test('the encryption key can be rotated while older values keep opening', async 
     assert.throws(() => openToken(after, 'table:row:column'));
   } finally { delete process.env.TOKEN_ENCRYPTION_KEY_V2; delete process.env.TOKEN_ENCRYPTION_KEY_VERSION; }
 });
+const signIn = async (email: string, password: string) => { const response = await authAction(request({ email, password }), 'login'); assert.equal(response.status, 200); return response.headers.get('set-cookie')!.split(';')[0]; };
+test('signing out of every session ends them all and clears the cookie', async () => {
+  const account = { email: 'many-sessions@example.com', name: 'Várias sessões', password: 'many-sessions-password' };
+  assert.equal((await authAction(request(account), 'register')).status, 201);
+  const laptop = await signIn(account.email, account.password); const phone = await signIn(account.email, account.password);
+  assert.equal((await authAction(request({}), 'logout-all')).status, 401);
+  const response = await authAction(request({}, laptop), 'logout-all'); assert.equal(response.status, 200);
+  assert.match(response.headers.get('set-cookie')!, /Max-Age=0/);
+  assert.equal(await getSession(laptop), null); assert.equal(await getSession(phone), null);
+});
+test('changing the password needs the current one, keeps this session and ends the others', async () => {
+  await query('DELETE FROM rate_limits');
+  const account = { email: 'new-password@example.com', name: 'Nova senha', password: 'the-first-password' };
+  assert.equal((await authAction(request(account), 'register')).status, 201);
+  const mine = await signIn(account.email, account.password); const stolen = await signIn(account.email, account.password);
+  assert.equal((await authAction(request({ currentPassword: account.password, newPassword: 'short' }, mine), 'password')).status, 400);
+  assert.equal((await authAction(request({ currentPassword: account.password, newPassword: account.password }, mine), 'password')).status, 400);
+  const wrong = await authAction(request({ currentPassword: 'not-the-password', newPassword: 'the-second-password' }, mine), 'password');
+  assert.equal(wrong.status, 400); assert.notEqual(await getSession(stolen), null);
+  assert.equal((await authAction(request({ currentPassword: account.password, newPassword: 'the-second-password' }, mine), 'password')).status, 200);
+  assert.notEqual(await getSession(mine), null); assert.equal(await getSession(stolen), null);
+  assert.equal((await authAction(request({ email: account.email, password: account.password }), 'login')).status, 401);
+  await signIn(account.email, 'the-second-password');
+});
+test('wrong current passwords are limited per account', async () => {
+  await query('DELETE FROM rate_limits');
+  const account = { email: 'guess-password@example.com', name: 'Chute', password: 'guess-me-if-you-can' };
+  const cookie = (await authAction(request(account), 'register')).headers.get('set-cookie')!.split(';')[0];
+  for (let i = 0; i < 8; i++) assert.equal((await authAction(request({ currentPassword: `wrong-${i}`, newPassword: 'another-password' }, cookie), 'password')).status, 400);
+  assert.equal((await authAction(request({ currentPassword: account.password, newPassword: 'another-password' }, cookie), 'password')).status, 429);
+});
