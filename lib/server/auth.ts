@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { AppError, assertSameOrigin, body, failure, json } from './config.ts';
-import { digest, hashPassword, randomToken, verifyPassword } from './crypto.ts';
+import { digest, hashPassword, needsRehash, randomToken, verifyPassword } from './crypto.ts';
 import { query } from './database.ts';
 const SESSION_AGE = 7 * 24 * 60 * 60 * 1000;
 const LOGIN_FAILURES = 8;
@@ -91,6 +91,8 @@ export async function authAction(request: Request, action: string) {
       const valid = row ? await verifyPassword(password, row.password_hash) : (await hashPassword(password), false);
       if (!row || !valid) { await recordAttempt(failures); throw new AppError('E-mail ou senha incorretos.', 401); }
       await clearAttempts(failures);
+      // The password is known only now, so this is the moment to move an old hash to the current cost.
+      if (needsRehash(row.password_hash)) await query('UPDATE users SET password_hash = $1 WHERE id = $2', [await hashPassword(password), row.id]);
       user = { id: row.id, email: row.email, name: row.name };
     }
     const token = randomToken();
