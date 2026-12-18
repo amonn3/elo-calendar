@@ -12,6 +12,7 @@ await import('../test/i18n.test.ts');
 await import('../test/sharing.test.ts');
 await import('../test/booking-invites.test.ts');
 await import('../test/booking-approval.test.ts');
+await import('../test/booking-rolling.test.ts');
 await import('../test/csp.test.ts');
 if(process.argv.includes('--browser'))await import('../test/e2e.browser.ts');
 export {};

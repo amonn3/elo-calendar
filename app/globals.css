@@ -229,6 +229,7 @@ html{font-size:16px}
 .booking-card{width:100%;max-width:760px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:34px 36px}
 .booking-card h1{font-family:'Manrope',sans-serif;font-size:1.75rem;margin:10px 0 8px}
 .booking-intro,.booking-message{color:var(--secondary);font-size:0.9375rem;line-height:1.7;margin:0}
+.booking-another{margin-top:22px}
 .booking-zone{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:0.8125rem;margin:10px 0 24px}
 .booking-days{display:flex;flex-direction:column;gap:22px}
 .booking-days h2{font-size:0.875rem;font-weight:600;color:var(--ink);margin:0 0 10px}
@@ -247,6 +248,7 @@ html{font-size:16px}
 @media(max-width:760px){.booking-card{padding:24px 20px}.booking-card h1{font-size:1.5rem}}
 .heading-actions{display:flex;gap:10px;flex-shrink:0}
 .share-modes{margin:4px 0 18px}
+.share-window{margin:0 0 14px}
 .share-row{display:grid;grid-template-columns:minmax(130px,.85fr) 1fr 1fr;gap:12px;align-items:end}
 .share-row>label{display:flex;flex-direction:column;gap:8px;font-size:0.875rem;font-weight:500;color:#877793;margin-bottom:17px}
 .share-row input,.share-row .ui-select.field .ui-select-trigger{padding:10px 7px}
@@ -254,6 +256,7 @@ html{font-size:16px}
 .share-row .check-row{white-space:nowrap}
 .check-row input{width:16px;height:16px;accent-color:var(--purple)}
 .share-hint{font-size:0.8125rem;color:var(--secondary);margin:0 0 6px}
+.share-row+.share-hint{margin:-4px 0 14px}
 .share-calendly{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--border);border-radius:8px;margin-bottom:16px;font-size:0.875rem;color:var(--secondary)}
 .share-calendly p{margin:0;line-height:1.6}
 .share-calendly.connected span{display:flex;align-items:center;gap:6px;color:var(--green)}

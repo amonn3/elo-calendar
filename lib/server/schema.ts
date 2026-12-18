@@ -38,6 +38,8 @@ export const alterations = [
  `ALTER TABLE calendar_preferences ADD COLUMN color TEXT`,
  // Links created before approval existed keep booking straight into the calendar.
  `ALTER TABLE booking_links ADD COLUMN requires_approval INTEGER NOT NULL DEFAULT 0`,
+ // Rolling links keep how many days ahead they open (0 is a link with fixed dates); links created before stay fixed.
+ `ALTER TABLE booking_links ADD COLUMN rolling_days INTEGER NOT NULL DEFAULT 0`,
 ];
 type Run = (sql: string) => Promise<unknown>;
 export async function applySchema(run: Run) {

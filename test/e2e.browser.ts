@@ -90,6 +90,28 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent==='Answer later').click()");await waitFor("!document.querySelector('.modal') && !document.querySelector('.bell-count')");
   const booked=await evaluate(`fetch('/api/calendar?from=${tomorrow}&to=${calendarDay(2)}').then(r=>r.json()).then(r=>r.events.filter(e=>e.date==='${tomorrow}').map(e=>e.title+' '+e.start))`);
   assert.deepEqual(booked,['Approval QA — Rita Approve 09:00']);
+  // Permanent link: the share modal swaps the dates for the days ahead and turns approval on, which the owner can turn off.
+  await evaluate("[...document.querySelectorAll('button')].find(b=>b.querySelector('.lucide-send')).click()");await waitFor("document.querySelectorAll('.modal input[type=date]').length===2");
+  const approvalBox="[...document.querySelectorAll('.modal .check-row')].find(l=>l.textContent.includes('Require my approval')).querySelector('input')";
+  await evaluate("[...document.querySelectorAll('.modal .share-window button')].find(b=>b.textContent.startsWith('Permanent link')).click()");
+  await waitFor(`!document.querySelector('.modal input[type=date]') && document.querySelector('.modal input[type=number]')?.value==='15' && ${approvalBox}.checked && document.querySelector('.modal .share-hint')?.textContent.includes('15 days from now')`);
+  await screenshot('share-permanent-link');
+  await evaluate(`${approvalBox}.click()`);await waitFor(`!${approvalBox}.checked`);
+  await evaluate("document.querySelector('.modal form').requestSubmit()");await waitFor("document.querySelector('.modal .share-result input')?.value.includes('/agendar/')");
+  const permanentUrl=await evaluate("document.querySelector('.modal .share-result input').value") as string;
+  await waitFor("[...document.querySelectorAll('.modal .share-link small')].some(s=>s.textContent.startsWith('renews daily · next 15 days · 09:00–18:00'))");
+  // The public page books straight away and then offers to book another meeting, without the slot just taken.
+  await send('Page.navigate',{url:permanentUrl});await waitFor("document.querySelectorAll('.booking-slots button').length>1");
+  const before=await evaluate("document.querySelectorAll('.booking-slots button').length") as number;
+  // The slots are server-rendered: keep clicking until the page has hydrated and opens the form.
+  await waitFor("document.querySelector('#booking-name') || (document.querySelector('.booking-slots button')?.click(), false)");
+  await evaluate("document.querySelector('#booking-name').value='Paula Portfolio';document.querySelector('#booking-email').value='paula@example.invalid';document.querySelector('.booking-form').requestSubmit()");
+  await waitFor("document.querySelector('.booking-card h1')?.textContent==='Time confirmed.' && document.querySelector('.booking-another')");
+  await screenshot('booking-another');
+  await evaluate("document.querySelector('.booking-another').click()");await waitFor(`document.querySelectorAll('.booking-slots button').length===${before-1}`);
+  // Back in elo, wait until the calendar has hydrated (the profile opens), then close it for the steps below.
+  await send('Page.navigate',{url:base});await waitFor("document.querySelector('.profile-email') || (document.querySelector('[aria-label=\"Your profile\"]')?.click(), false)");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");await waitFor("!document.querySelector('.profile-email')");
   await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
   await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent==='Sign out of every session').click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)"),401);
