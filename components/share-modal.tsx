@@ -50,7 +50,7 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
   // A permanent link is usually public, so it starts with approval on; the owner can still turn it off.
   const setRolling = (value: boolean) => { setForm(f => ({ ...f, rolling: value, requireApproval: value })); setResult(null); };
   return <>
-    <div className="modal-icon purple"><Send size={22}/></div><h2 id="modal-title">{t.title}</h2><p className="modal-description">{t.intro}</p>
+    <div className="modal-icon"><Send size={22}/></div><h2 id="modal-title">{t.title}</h2><p className="modal-description">{t.intro}</p>
     <div className="login-tabs share-modes" role="group" aria-label={t.modeLabel}>{(['elo', 'calendly'] as const).map(m => <button key={m} type="button" aria-pressed={mode === m} className={mode === m ? 'selected' : ''} disabled={busy} onClick={() => { setMode(m); setResult(null); setError(''); setCalendlyFailed(false); }}>{m === 'elo' ? t.modeElo : t.modeCalendly}</button>)}</div>
     {result ? <div className="share-result" role="status"><p><Check size={15}/> {result.summary}</p><input readOnly value={result.url} aria-label={t.linkName} onFocus={e => e.currentTarget.select()}/><div className="modal-actions"><button type="button" className="outline-button" onClick={() => setResult(null)}>{t.another}</button><a className="outline-button" href={result.url} target="_blank" rel="noreferrer"><ExternalLink size={15}/> {t.open}</a><button type="button" className="primary-button" onClick={() => copy(result.url)}><Copy size={15}/> {t.copy}</button></div></div>
     : <form onSubmit={e => { e.preventDefault(); create(mode); }}>
