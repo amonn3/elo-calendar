@@ -112,6 +112,21 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   // Back in elo, wait until the calendar has hydrated (the profile opens), then close it for the steps below.
   await send('Page.navigate',{url:base});await waitFor("document.querySelector('.profile-email') || (document.querySelector('[aria-label=\"Your profile\"]')?.click(), false)");
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");await waitFor("!document.querySelector('.profile-email')");
+  // Conflict pill: hidden without overlaps; two overlapping events today show "1 conflict", and the pill toggles the conflict filter.
+  assert.equal(await evaluate("Boolean(document.querySelector('.conflict-pill'))"),false);
+  await evaluate(`(async()=>{const {accounts}=await (await fetch('/api/calendar?from=${calendarDay(0)}&to=${calendarDay(1)}')).json();const accountId=accounts.find(a=>a.name==='Approval QA').id;
+   for(const [title,start,end] of [['Pill A','20:00','21:00'],['Pill B','20:30','21:30']]){const r=await fetch('/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId,title,date:'${calendarDay(0)}',start,end,description:'',location:''})});if(!r.ok)throw new Error('event answered '+r.status);}})()`);
+  await send('Page.reload');await waitFor("document.querySelector('.conflict-pill')?.textContent.trim()==='1 conflict' && document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='false' && !document.querySelector('.filter-banner')");
+  const pillFilter="document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='true' && document.querySelector('.filter-banner') && document.querySelectorAll('.event').length===2 && document.querySelectorAll('.event.has-conflict').length===2";
+  await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);
+  await screenshot('conflict-pill-active');
+  await evaluate("document.querySelector('.conflict-pill').click()");await waitFor("document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='false' && !document.querySelector('.filter-banner')");
+  // On a phone the pill stays in the toolbar without overflowing, and still toggles the filter.
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await waitFor("document.querySelector('.conflict-pill').getBoundingClientRect().width>0 && document.querySelector('.conflict-pill').getBoundingClientRect().right<=innerWidth && document.documentElement.scrollWidth<=innerWidth");
+  await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);await screenshot('conflict-pill-mobile');
+  await evaluate("document.querySelector('.conflict-pill').click()");await waitFor("!document.querySelector('.filter-banner')");
+  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
   await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent==='Sign out of every session').click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)"),401);
