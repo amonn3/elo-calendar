@@ -15,7 +15,7 @@ import { useSidebarCollapsed } from './use-sidebar-collapsed';
 import { useI18n } from './i18n';
 import type { Messages } from '../lib/messages';
 // Imported calendars created before hex colors carry these names; their light-theme tones seed the wheel.
-const LEGACY_HEX:Record<string,string>={rose:'#c2537a',teal:'#23899a',slate:'#5f6b82',olive:'#7a8a2e'};
+const LEGACY_HEX:Record<string,string>={rose:'#be185d',teal:'#0f766e',slate:'#475569',olive:'#4d7c0f'};
 // Hues far from the connected-account tones, offered in turn to each new imported calendar.
 const IMPORT_HUES=[350,190,120,300,60,250];
 const shortDate=(key:string)=>key?`${key.slice(8,10)}/${key.slice(5,7)}/${key.slice(0,4)}`:'';
