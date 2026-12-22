@@ -34,7 +34,7 @@ export const en:Messages={
   connectAccount:'Connect account',
   retry:'Try again',seeAccounts:'See accounts',loading:'Loading your calendars…',
   onboardingText:'Connect a calendar to get started.',importReport:'Import report',
-  today:'Today',previousPeriod:'Previous period',nextPeriod:'Next period',searchEvents:'Search events',searchPlaceholder:'Search event',viewLabel:'Calendar view',toggleDetails:'Toggle day summary',
+  today:'Today',previousPeriod:'Previous period',nextPeriod:'Next period',searchEvents:'Search events',searchPlaceholder:'Search event',viewLabel:'Calendar view',collapseDetails:'Hide day panel',expandDetails:'Show day panel',
   showingConflicts:'Showing conflicting events',conflictCount:(n:number)=>n===1?'1 conflict':`${n} conflicts`,clearFilter:'Clear filter',todayBadge:'TODAY',allDay:'All day',createAt:(date:string,hour:number)=>`Create event on ${date} at ${hour}:00`,createOnDay:'Create event on this day',moreEvents:(n:number)=>`+${n} events`,
   freeDay:'A day with free time.',noResults:(q:string)=>`No events found in this period for “${q}”.`,visibleCalendars:(n:number)=>`${n} visible calendars`,
   dayAppointments:(n:number)=>`${n} appointments`,inYourDay:'in your day',wholeDay:'All day',

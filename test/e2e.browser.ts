@@ -142,9 +142,28 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);
   await screenshot('conflict-pill-active');
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor("document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='false' && !document.querySelector('.filter-banner')");
+  // Day panel toggle: the panel hides so the grid takes the full width, the choice survives a reload, and focus follows the button.
+  assert.equal(await evaluate("[document.querySelector('.day-panel-toggle').getAttribute('aria-expanded'),document.querySelector('.day-panel-toggle').getAttribute('aria-label'),Boolean(document.querySelector('.detail-toggle'))].join()"),'true,Hide day panel,false');
+  const fullCard=await evaluate("document.querySelector('.calendar-card').getBoundingClientRect().width");
+  await evaluate("document.querySelector('.day-panel-toggle').click()");
+  await waitFor("!document.querySelector('.day-panel') && document.querySelector('.detail-toggle')?.getAttribute('aria-expanded')==='false' && document.activeElement===document.querySelector('.detail-toggle')");
+  assert.equal(await evaluate("[document.querySelector('.detail-toggle').getAttribute('aria-label'),localStorage.getItem('elo-day-panel'),document.querySelector('.calendar-card').getBoundingClientRect().width>"+fullCard+"+200].join()"),'Show day panel,collapsed,true');
+  await screenshot('day-panel-collapsed');
+  await send('Page.reload');await waitFor("document.querySelector('.calendar-card') && document.querySelector('.detail-toggle') && !document.querySelector('.day-panel')");
+  // At 1024px the toolbar fits with the panel hidden and shown.
+  const toolbarFits="document.querySelector('.calendar-toolbar').scrollWidth<=document.querySelector('.calendar-toolbar').clientWidth && document.documentElement.scrollWidth<=innerWidth";
+  await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});
+  await waitFor(toolbarFits);
+  await evaluate("document.querySelector('.detail-toggle').click()");
+  await waitFor("document.querySelector('.day-panel')?.getBoundingClientRect().width>0 && document.activeElement===document.querySelector('.day-panel-toggle') && localStorage.getItem('elo-day-panel')==='expanded' && "+toolbarFits);
+  await screenshot('day-panel-1024');
+  await evaluate("localStorage.removeItem('elo-day-panel')");
+  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await send('Page.reload');await waitFor("document.querySelector('.day-panel-toggle')");
   // On a phone the pill stays in the toolbar without overflowing, and still toggles the filter.
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await waitFor("document.querySelector('.conflict-pill').getBoundingClientRect().width>0 && document.querySelector('.conflict-pill').getBoundingClientRect().right<=innerWidth && document.documentElement.scrollWidth<=innerWidth");
+  // Phones have no day panel and no toggle for it.
+  assert.equal(await evaluate("!document.querySelector('.day-panel')?.getBoundingClientRect().width && !document.querySelector('.detail-toggle')?.getBoundingClientRect().width"),true);
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);await screenshot('conflict-pill-mobile');
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor("!document.querySelector('.filter-banner')");
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
