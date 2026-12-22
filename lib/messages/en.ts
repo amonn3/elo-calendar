@@ -29,7 +29,7 @@ export const en:Messages={
   savedLocal:'Event saved to the elo calendar.',savedRemote:'Event saved to the account’s calendar.',saveFailed:'Could not save.',deletedLocal:'Event deleted from the elo calendar.',deletedRemote:'Event deleted from the account’s calendar.',deleteFailed:'Could not delete.',
   createEvent:'Create event',myCalendar:'My calendar',accountsNav:'Accounts',
   myCalendars:'MY CALENDARS',addCalendar:'Add calendar',editCalendar:(name:string)=>`Edit calendar ${name}`,hiddenCount:(n:number)=>n===1?'1 hidden calendar':`${n} hidden calendars`,showCalendar:(name:string)=>`Show calendar ${name}`,showAgain:'Show again',
-  syncing:'Syncing…',synced:'Your connected calendars',help:'Help and getting started',personalSpace:'Your personal space',
+  syncing:'Syncing…',help:'Help and getting started',personalSpace:'Your personal space',
   collapseMenu:'Collapse menu',expandMenu:'Expand menu',closeMenu:'Close menu',openMenu:'Open menu',refresh:'Refresh calendars',notifications:'Notifications',overlapsThisWeek:(n:number)=>`There are ${n} overlapping events this week.`,noNotifications:'No notifications. Your calendar is up to date.',
   connectAccount:'Connect account',
   retry:'Try again',seeAccounts:'See accounts',loading:'Loading your calendars…',
