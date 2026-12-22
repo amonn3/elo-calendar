@@ -22,7 +22,7 @@ export function RequestsModal({ api, requests, onAnswered, onReload, onClose }: 
     } finally { setBusy(''); }
   }
   return <>
-    <div className="modal-icon purple"><Inbox size={22}/></div><h2 id="modal-title">{t.title}</h2>
+    <div className="modal-icon"><Inbox size={22}/></div><h2 id="modal-title">{t.title}</h2>
     <p className="modal-description">{requests.length ? t.intro(requests.length) : t.empty}</p>
     <ul className="request-list">{requests.map(r => <li key={r.id} className="request-item">
       <div><strong>{r.name}</strong><small>{r.email}</small><span>{t.when(longDate(r.date), r.start, r.end)}</span><small>{t.via(r.title)}</small>{r.note && <p>{r.note}</p>}</div>
