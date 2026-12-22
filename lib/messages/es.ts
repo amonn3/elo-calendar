@@ -37,7 +37,7 @@ export const es:Messages={
   today:'Hoy',previousPeriod:'Periodo anterior',nextPeriod:'Periodo siguiente',searchEvents:'Buscar eventos',searchPlaceholder:'Buscar evento',viewLabel:'Vista del calendario',collapseDetails:'Ocultar panel del día',expandDetails:'Mostrar panel del día',
   showingConflicts:'Mostrando eventos en conflicto',conflictCount:(n:number)=>n===1?'1 conflicto':`${n} conflictos`,clearFilter:'Quitar filtro',todayBadge:'HOY',allDay:'Todo el día',createAt:(date:string,hour:number)=>`Crear evento el ${date} a las ${hour}:00`,createOnDay:'Crear evento este día',moreEvents:(n:number)=>`+${n} eventos`,
   agendaEmpty:'Sin eventos',noResults:(q:string)=>`No se encontraron eventos en este periodo para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visibles`,
-  dayAppointments:(n:number)=>`${n} compromisos`,inYourDay:'en tu día',wholeDay:'Todo el día',
+  dayAppointments:(n:number)=>n===1?'1 evento':`${n} eventos`,wholeDay:'Todo el día',
   emptyDayTitle:(today:boolean):string=>today?'No hay eventos hoy.':'No hay eventos este día.',
   weekTime:'Tu tiempo en la semana',
   eventEditTitle:'Tu compromiso',eventNewTitle:'Un nuevo compromiso',eventIntro:'Elige la agenda y encuentra un espacio en tu día.',eventTitle:'Título del evento',eventTitlePlaceholder:'¿Qué vamos a planear?',saveTo:'Guardar en la agenda',date:'Fecha',start:'Inicio',end:'Fin',
