@@ -42,6 +42,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   assert.equal(await evaluate("document.querySelectorAll('.event').length"),0);
   // Onboarding: one line of text, Connect account as the primary action and Import report as the secondary one.
   assert.equal(await evaluate("[document.querySelector('.onboarding-bar>p').textContent,document.querySelector('.onboarding-bar .primary-button').textContent.trim(),document.querySelector('.onboarding-bar .ghost-button').textContent.trim(),document.querySelectorAll('.onboarding-bar button').length].join('|')"),'Connect a calendar to get started.|Connect account|Import report|2');
+  // The week total is a single footer line in the day panel; with no time booked there is no bar.
+  assert.equal(await evaluate("document.querySelector('.day-panel .week-balance').textContent+':'+Boolean(document.querySelector('.week-balance .balance-bar'))"),'Your time this week0h:false');
   // Sidebar: one way to do each thing. Create event carries a single plus icon.
   assert.equal(await evaluate("document.querySelectorAll('.create-button svg').length+':'+document.querySelector('.create-button').textContent.trim()"),'1:Create event');
   // The accounts entry is short enough to never truncate in the sidebar.
@@ -130,13 +132,38 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate(`(async()=>{const {accounts}=await (await fetch('/api/calendar?from=${calendarDay(0)}&to=${calendarDay(1)}')).json();const accountId=accounts.find(a=>a.name==='Approval QA').id;
    for(const [title,start,end] of [['Pill A','20:00','21:00'],['Pill B','20:30','21:30']]){const r=await fetch('/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId,title,date:'${calendarDay(0)}',start,end,description:'',location:''})});if(!r.ok)throw new Error('event answered '+r.status);}})()`);
   await send('Page.reload');await waitFor("document.querySelector('.conflict-pill')?.textContent.trim()==='1 conflict' && document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='false' && !document.querySelector('.filter-banner')");
+  // The day panel no longer repeats the conflict warning (the toolbar pill is the single entry point) nor flags the first event as NEXT.
+  assert.equal(await evaluate("Boolean(document.querySelector('.day-panel')?.textContent.includes('Pill A')) && !document.querySelector('.day-panel .conflict-notice') && !document.querySelector('.day-panel .next-badge')"),true);
+  // Each day panel item shows its time once, as a range.
+  assert.equal(await evaluate("[...document.querySelectorAll('.day-panel .timeline-item')].find(i=>i.textContent.includes('Pill A'))?.textContent.split('20:00').length-1"),1);
+  assert.equal(await evaluate("[...document.querySelectorAll('.day-panel .timeline-item')].find(i=>i.textContent.includes('Pill A'))?.textContent.includes('20:00 – 21:00')"),true);
+  assert.equal(await evaluate("Boolean(document.querySelector('.week-balance .balance-bar')) && document.querySelector('.day-panel .week-balance').getBoundingClientRect().height<60"),true);
   const pillFilter="document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='true' && document.querySelector('.filter-banner') && document.querySelectorAll('.event').length===2 && document.querySelectorAll('.event.has-conflict').length===2";
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);
   await screenshot('conflict-pill-active');
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor("document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='false' && !document.querySelector('.filter-banner')");
+  // Day panel toggle: the panel hides so the grid takes the full width, the choice survives a reload, and focus follows the button.
+  assert.equal(await evaluate("[document.querySelector('.day-panel-toggle').getAttribute('aria-expanded'),document.querySelector('.day-panel-toggle').getAttribute('aria-label'),Boolean(document.querySelector('.detail-toggle'))].join()"),'true,Hide day panel,false');
+  const fullCard=await evaluate("document.querySelector('.calendar-card').getBoundingClientRect().width");
+  await evaluate("document.querySelector('.day-panel-toggle').click()");
+  await waitFor("!document.querySelector('.day-panel') && document.querySelector('.detail-toggle')?.getAttribute('aria-expanded')==='false' && document.activeElement===document.querySelector('.detail-toggle')");
+  assert.equal(await evaluate("[document.querySelector('.detail-toggle').getAttribute('aria-label'),localStorage.getItem('elo-day-panel'),document.querySelector('.calendar-card').getBoundingClientRect().width>"+fullCard+"+200].join()"),'Show day panel,collapsed,true');
+  await screenshot('day-panel-collapsed');
+  await send('Page.reload');await waitFor("document.querySelector('.calendar-card') && document.querySelector('.detail-toggle') && !document.querySelector('.day-panel')");
+  // At 1024px the toolbar fits with the panel hidden and shown.
+  const toolbarFits="document.querySelector('.calendar-toolbar').scrollWidth<=document.querySelector('.calendar-toolbar').clientWidth && document.documentElement.scrollWidth<=innerWidth";
+  await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});
+  await waitFor(toolbarFits);
+  await evaluate("document.querySelector('.detail-toggle').click()");
+  await waitFor("document.querySelector('.day-panel')?.getBoundingClientRect().width>0 && document.activeElement===document.querySelector('.day-panel-toggle') && localStorage.getItem('elo-day-panel')==='expanded' && "+toolbarFits);
+  await screenshot('day-panel-1024');
+  await evaluate("localStorage.removeItem('elo-day-panel')");
+  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await send('Page.reload');await waitFor("document.querySelector('.day-panel-toggle')");
   // On a phone the pill stays in the toolbar without overflowing, and still toggles the filter.
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await waitFor("document.querySelector('.conflict-pill').getBoundingClientRect().width>0 && document.querySelector('.conflict-pill').getBoundingClientRect().right<=innerWidth && document.documentElement.scrollWidth<=innerWidth");
+  // Phones have no day panel and no toggle for it.
+  assert.equal(await evaluate("!document.querySelector('.day-panel')?.getBoundingClientRect().width && !document.querySelector('.detail-toggle')?.getBoundingClientRect().width"),true);
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);await screenshot('conflict-pill-mobile');
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor("!document.querySelector('.filter-banner')");
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
