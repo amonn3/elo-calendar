@@ -130,8 +130,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate(`(async()=>{const {accounts}=await (await fetch('/api/calendar?from=${calendarDay(0)}&to=${calendarDay(1)}')).json();const accountId=accounts.find(a=>a.name==='Approval QA').id;
    for(const [title,start,end] of [['Pill A','20:00','21:00'],['Pill B','20:30','21:30']]){const r=await fetch('/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId,title,date:'${calendarDay(0)}',start,end,description:'',location:''})});if(!r.ok)throw new Error('event answered '+r.status);}})()`);
   await send('Page.reload');await waitFor("document.querySelector('.conflict-pill')?.textContent.trim()==='1 conflict' && document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='false' && !document.querySelector('.filter-banner')");
-  // The day panel no longer repeats the conflict warning: the toolbar pill is the single entry point.
-  assert.equal(await evaluate("Boolean(document.querySelector('.day-panel')?.textContent.includes('Pill A')) && !document.querySelector('.day-panel .conflict-notice')"),true);
+  // The day panel no longer repeats the conflict warning (the toolbar pill is the single entry point) nor flags the first event as NEXT.
+  assert.equal(await evaluate("Boolean(document.querySelector('.day-panel')?.textContent.includes('Pill A')) && !document.querySelector('.day-panel .conflict-notice') && !document.querySelector('.day-panel .next-badge')"),true);
   const pillFilter="document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='true' && document.querySelector('.filter-banner') && document.querySelectorAll('.event').length===2 && document.querySelectorAll('.event.has-conflict').length===2";
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);
   await screenshot('conflict-pill-active');

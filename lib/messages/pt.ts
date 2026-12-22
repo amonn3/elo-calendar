@@ -37,7 +37,7 @@ export const pt={
   today:'Hoje',previousPeriod:'Período anterior',nextPeriod:'Próximo período',searchEvents:'Buscar eventos',searchPlaceholder:'Buscar evento',viewLabel:'Visualização do calendário',toggleDetails:'Alternar resumo do dia',
   showingConflicts:'Exibindo eventos com conflito',conflictCount:(n:number)=>n===1?'1 conflito':`${n} conflitos`,clearFilter:'Limpar filtro',todayBadge:'HOJE',allDay:'Dia todo',createAt:(date:string,hour:number)=>`Criar evento em ${date} às ${hour} horas`,createOnDay:'Criar evento neste dia',moreEvents:(n:number)=>`+${n} eventos`,
   freeDay:'Um dia com espaço livre.',noResults:(q:string)=>`Nenhum evento encontrado neste período para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visíveis`,
-  dayAppointments:(n:number)=>`${n} compromissos`,inYourDay:'no seu dia',next:'PRÓXIMO',wholeDay:'Dia inteiro',
+  dayAppointments:(n:number)=>`${n} compromissos`,inYourDay:'no seu dia',wholeDay:'Dia inteiro',
   emptyDayTitle:'Um dia cheio de possibilidades.',emptyDayText:'Você ainda não tem compromissos por aqui.',createOne:'Criar um evento',
   weekTime:'Seu tempo na semana',ofAppointments:'de compromissos',
   eventEditTitle:'Seu compromisso',eventNewTitle:'Um novo compromisso',eventIntro:'Escolha a agenda e encontre um espaço no seu dia.',eventTitle:'Título do evento',eventTitlePlaceholder:'O que vamos planejar?',saveTo:'Salvar na agenda',date:'Data',start:'Início',end:'Término',
