@@ -37,7 +37,7 @@ export const en:Messages={
   today:'Today',previousPeriod:'Previous period',nextPeriod:'Next period',searchEvents:'Search events',searchPlaceholder:'Search event',viewLabel:'Calendar view',toggleDetails:'Toggle day summary',
   showingConflicts:'Showing conflicting events',conflictCount:(n:number)=>n===1?'1 conflict':`${n} conflicts`,clearFilter:'Clear filter',todayBadge:'TODAY',allDay:'All day',createAt:(date:string,hour:number)=>`Create event on ${date} at ${hour}:00`,createOnDay:'Create event on this day',moreEvents:(n:number)=>`+${n} events`,
   freeDay:'A day with free time.',noResults:(q:string)=>`No events found in this period for “${q}”.`,visibleCalendars:(n:number)=>`${n} visible calendars`,
-  dayAppointments:(n:number)=>`${n} appointments`,inYourDay:'in your day',attention:'Watch the times',overlapping:'You have overlapping events.',seeConflicts:'See conflicts',next:'NEXT',wholeDay:'All day',
+  dayAppointments:(n:number)=>`${n} appointments`,inYourDay:'in your day',next:'NEXT',wholeDay:'All day',
   emptyDayTitle:'A day full of possibilities.',emptyDayText:'You don’t have any appointments here yet.',createOne:'Create an event',
   weekTime:'Your time this week',ofAppointments:'of appointments',
   eventEditTitle:'Your appointment',eventNewTitle:'A new appointment',eventIntro:'Choose the calendar and find room in your day.',eventTitle:'Event title',eventTitlePlaceholder:'What are we planning?',saveTo:'Save to calendar',date:'Date',start:'Start',end:'End',
