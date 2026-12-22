@@ -62,7 +62,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Week').click()");await waitFor("!document.querySelector('.month-view')");
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-card') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
-  await evaluate("document.querySelector('.sidebar .profile').click()");await waitFor("document.querySelector('.profile-email')");
+  // The language select lives in the profile preferences, not in the top bar.
+  await evaluate("document.querySelector('.sidebar .profile').click()");await waitFor("document.querySelector('.profile-email') && document.querySelector('.modal .language-select .ui-select-trigger')?.textContent==='English' && !document.querySelector('.topbar .language-select')");
   // Security: a wrong current password is refused in place, the right one changes it, and the next sign-in needs the new one.
   const newPassword=`${password}-new`;
   const fillPassword=(current:string,next:string)=>evaluate(`{const f=document.querySelector('.modal form');f.currentPassword.value=${JSON.stringify(current)};f.newPassword.value=${JSON.stringify(next)};f.requestSubmit()}`);
