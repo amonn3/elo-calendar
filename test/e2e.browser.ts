@@ -173,7 +173,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await send('Page.reload');await waitFor("document.querySelector('.day-panel-toggle')");
   // On a phone the pill stays in the toolbar without overflowing, and still toggles the filter.
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await waitFor("document.querySelector('.conflict-pill').getBoundingClientRect().width>0 && document.querySelector('.conflict-pill').getBoundingClientRect().right<=innerWidth && document.documentElement.scrollWidth<=innerWidth");
+  await waitFor("document.querySelector('.conflict-pill')?.getBoundingClientRect().width>0 && document.querySelector('.conflict-pill').getBoundingClientRect().right<=innerWidth && document.documentElement.scrollWidth<=innerWidth");
   // Phones have no day panel and no toggle for it.
   assert.equal(await evaluate("!document.querySelector('.day-panel')?.getBoundingClientRect().width && !document.querySelector('.detail-toggle')?.getBoundingClientRect().width"),true);
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);await screenshot('conflict-pill-mobile');
