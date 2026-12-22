@@ -32,7 +32,6 @@ export const en:Messages={
   syncing:'Syncing…',synced:'Your connected calendars',help:'Help and getting started',personalSpace:'Your personal space',
   collapseMenu:'Collapse menu',expandMenu:'Expand menu',closeMenu:'Close menu',openMenu:'Open menu',breadcrumbSpace:'My space',breadcrumbCalendar:'Calendar',refresh:'Refresh calendars',notifications:'Notifications',overlapsThisWeek:(n:number)=>`There are ${n} overlapping events this week.`,noNotifications:'No notifications. Your calendar is up to date.',profile:'Your profile',
   connectAccount:'Connect account',
-  weekEvents:'Events this week',appointments:'appointments',allSynced:'all in sync',overlaps:'Schedule overlaps',letsOrganize:'shall we sort them out?',allGood:'all good here',
   retry:'Try again',seeAccounts:'See accounts',loading:'Loading your calendars…',
   onboardingTitle:'Your routine starts with a connection.',onboardingText:'Add your first Google or Microsoft account, or import a meeting report when your company doesn’t allow connecting the calendar.',importReport:'Import report',connectFirst:'Connect first account',
   today:'Today',previousPeriod:'Previous period',nextPeriod:'Next period',searchEvents:'Search events',searchPlaceholder:'Search event',viewLabel:'Calendar view',toggleDetails:'Toggle day summary',

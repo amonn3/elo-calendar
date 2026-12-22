@@ -32,7 +32,6 @@ export const pt={
   syncing:'Sincronizando…',synced:'Suas agendas conectadas',help:'Ajuda e primeiros passos',personalSpace:'Seu espaço pessoal',
   collapseMenu:'Recolher menu',expandMenu:'Expandir menu',closeMenu:'Fechar menu',openMenu:'Abrir menu',breadcrumbSpace:'Meu espaço',breadcrumbCalendar:'Calendário',refresh:'Atualizar agendas',notifications:'Notificações',overlapsThisWeek:(n:number)=>`Há ${n} eventos com sobreposição nesta semana.`,noNotifications:'Nenhuma notificação. Sua agenda está em dia.',profile:'Seu perfil',
   connectAccount:'Conectar conta',
-  weekEvents:'Eventos nesta semana',appointments:'compromissos',allSynced:'tudo em sincronia',overlaps:'Sobreposições de horário',letsOrganize:'vamos organizar?',allGood:'tudo certo por aqui',
   retry:'Tentar novamente',seeAccounts:'Ver contas',loading:'Carregando suas agendas…',
   onboardingTitle:'Sua rotina começa com uma conexão.',onboardingText:'Adicione sua primeira conta Google ou Microsoft, ou importe um relatório de reuniões quando a empresa não permitir conectar o calendário.',importReport:'Importar relatório',connectFirst:'Conectar primeira conta',
   today:'Hoje',previousPeriod:'Período anterior',nextPeriod:'Próximo período',searchEvents:'Buscar eventos',searchPlaceholder:'Buscar evento',viewLabel:'Visualização do calendário',toggleDetails:'Alternar resumo do dia',
