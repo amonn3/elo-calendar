@@ -35,7 +35,7 @@ export const es:Messages={
   retry:'Intentar de nuevo',seeAccounts:'Ver cuentas',loading:'Cargando tus agendas…',
   onboardingTitle:'Tu rutina empieza con una conexión.',onboardingText:'Añade tu primera cuenta de Google o Microsoft, o importa un informe de reuniones cuando tu empresa no permita conectar el calendario.',importReport:'Importar informe',connectFirst:'Conectar primera cuenta',
   today:'Hoy',previousPeriod:'Periodo anterior',nextPeriod:'Periodo siguiente',searchEvents:'Buscar eventos',searchPlaceholder:'Buscar evento',viewLabel:'Vista del calendario',toggleDetails:'Alternar resumen del día',
-  showingConflicts:'Mostrando eventos en conflicto',clearFilter:'Quitar filtro',todayBadge:'HOY',allDay:'Todo el día',createAt:(date:string,hour:number)=>`Crear evento el ${date} a las ${hour}:00`,createOnDay:'Crear evento este día',moreEvents:(n:number)=>`+${n} eventos`,
+  showingConflicts:'Mostrando eventos en conflicto',conflictCount:(n:number)=>n===1?'1 conflicto':`${n} conflictos`,clearFilter:'Quitar filtro',todayBadge:'HOY',allDay:'Todo el día',createAt:(date:string,hour:number)=>`Crear evento el ${date} a las ${hour}:00`,createOnDay:'Crear evento este día',moreEvents:(n:number)=>`+${n} eventos`,
   freeDay:'Un día con espacio libre.',noResults:(q:string)=>`No se encontraron eventos en este periodo para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visibles`,
   dayAppointments:(n:number)=>`${n} compromisos`,inYourDay:'en tu día',attention:'Atención a los horarios',overlapping:'Tienes eventos superpuestos.',seeConflicts:'Ver conflictos',next:'PRÓXIMO',wholeDay:'Todo el día',
   emptyDayTitle:'Un día lleno de posibilidades.',emptyDayText:'Todavía no tienes compromisos aquí.',createOne:'Crear un evento',
