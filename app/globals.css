@@ -15,27 +15,20 @@
 .theme-switch svg{position:relative;z-index:2}
 .theme-switch-thumb{position:absolute;z-index:1;top:3px;left:3px;width:21px;height:21px;background:var(--surface);border-radius:50%;box-shadow:var(--shadow-sm);transition:transform .2s}
 .theme-switch[aria-checked="true"] .theme-switch-thumb{transform:translateX(26px)}
-:root[data-theme="dark"]{color-scheme:dark;--ink:#f4f4f5;--muted:#a1a1aa;--line:#26262b;--purple:#b79af5;--purple-bg:#342747;--blue:#85baf0;--blue-bg:#23364a;--orange:#e7b576;--orange-bg:#413321;--green:#85cbb3;--green-bg:#243c35;--rose:#f09ab8;--rose-bg:#47263a;--teal:#7fd0dc;--teal-bg:#1f3c42;--slate:#b3bdd1;--slate-bg:#2e3340;--olive:#c7d67e;--olive-bg:#363b22;--page:#111113;--surface:#18181b;--surface-muted:#1f1f23;--hover:#27272c;--selected:#2e1c14;--border:#2e2e34;--secondary:#d4d4d8;--brand:#b79af5;--brand-text:#b79af5;--brand-bg:#342747;--brand-action:#b79af5;--brand-action-hover:#b79af5;--focus:#9879e2;--control:#a1a1aa;--subtle:#8b8b93;--label:#d4d4d8}
+:root[data-theme="dark"]{color-scheme:dark;--ink:#f4f4f5;--muted:#a1a1aa;--line:#26262b;--purple:#b79af5;--purple-bg:#342747;--blue:#85baf0;--blue-bg:#23364a;--orange:#e7b576;--orange-bg:#413321;--green:#85cbb3;--green-bg:#243c35;--rose:#f09ab8;--rose-bg:#47263a;--teal:#7fd0dc;--teal-bg:#1f3c42;--slate:#b3bdd1;--slate-bg:#2e3340;--olive:#c7d67e;--olive-bg:#363b22;--page:#111113;--surface:#18181b;--surface-muted:#1f1f23;--hover:#27272c;--selected:#2e1c14;--border:#2e2e34;--secondary:#d4d4d8;--brand:#fc6d26;--brand-text:#ff945e;--brand-bg:#331e14;--brand-action:#cc4a14;--brand-action-hover:#b8430f;--focus:#fc6d26;--control:#a1a1aa;--subtle:#8b8b93;--label:#d4d4d8}
 [data-theme="dark"] .sidebar,[data-theme="dark"] .calendar-card,[data-theme="dark"] .stat{border-color:var(--line)}
-[data-theme="dark"] .brand-mark,[data-theme="dark"] .create-button,[data-theme="dark"] .primary-button,[data-theme="dark"] .week-header .is-today>strong,[data-theme="dark"] .month-cell .month-today{background:#8b65df;color:#fff}
 [data-theme="dark"] .breadcrumb strong,[data-theme="dark"] .search-box input,[data-theme="dark"] .modal input,[data-theme="dark"] .modal textarea{color:var(--ink)}
-[data-theme="dark"] .avatar{background:#453253;color:#dfc8fa;box-shadow:0 0 0 1px var(--border)}
-[data-theme="dark"] .demo-tag{background:#352747;border-color:#4b355e;color:#c8adee}
 [data-theme="dark"] .provider-stack>span,[data-theme="dark"] .stat,[data-theme="dark"] .profile,[data-theme="dark"] .account-section,[data-theme="dark"] .connected-list,[data-theme="dark"] .connected-list>div,[data-theme="dark"] .provider-box,[data-theme="dark"] .modal input,[data-theme="dark"] .modal textarea,[data-theme="dark"] .outline-button,[data-theme="dark"] .provider-options button,[data-theme="dark"] .toast,[data-theme="dark"] .demo-note{border-color:var(--border)}
 [data-theme="dark"] .week-header .is-today,[data-theme="dark"] .today-column{background:#211b1a}
 [data-theme="dark"] .day-column,[data-theme="dark"] .time-slot{border-color:var(--line)}
-[data-theme="dark"] .time-slot:hover{background:#b79af50c}
 [data-theme="dark"] .week-number,[data-theme="dark"] .outside-month,[data-theme="dark"] .search-empty{background:var(--surface-muted)}
 [data-theme="dark"] .breadcrumb,[data-theme="dark"] .day-summary,[data-theme="dark"] .timeline-content{border-color:var(--border)}
-[data-theme="dark"] .next-badge{border-color:#563d70;color:#c0a1dd}
 [data-theme="dark"] .conflict-notice,[data-theme="dark"] .filter-banner,[data-theme="dark"] .form-warning,[data-theme="dark"] .selected-stat{background:#352b20;border-color:#665137;color:#e3bc7b}
 [data-theme="dark"] .conflict-notice strong,[data-theme="dark"] .conflict-notice>span,[data-theme="dark"] .conflict-notice small{color:#d7b57f}
-[data-theme="dark"] .provider-options .selected-provider{background:var(--purple-bg);border-color:#8661aa;color:#d3b9ed}
 [data-theme="dark"] .delete-button{background:#422831;color:#eea2b1}
 [data-theme="dark"] .modal-backdrop{background:#00000099}
 [data-theme="dark"] .top-actions .icon-button>i{border-color:var(--surface)}
 /* Dark mode keeps its current shadows, now line and a few colors until the dark palette moves to neutrals. */
-[data-theme="dark"] .now-line,[data-theme="dark"] .now-line>i{background:#a387d5}
 [data-theme="dark"] .create-button{box-shadow:0 4px 9px #7855d71a}
 [data-theme="dark"] .event:is(:hover,:focus-visible){box-shadow:0 2px 10px #57406a25,0 0 0 2px var(--surface)}
 [data-theme="dark"] .modal{box-shadow:0 25px 90px #29183b30}
