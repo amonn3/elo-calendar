@@ -40,6 +40,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate(`document.querySelector('#name').value='Browser QA';document.querySelector('#email').value=${JSON.stringify(testEmail)};document.querySelector('#password').value=${JSON.stringify(password)};document.querySelector('form').requestSubmit()`);
   await waitFor("location.pathname==='/' && document.querySelector('.onboarding-bar')");
   assert.equal(await evaluate("document.querySelectorAll('.event').length"),0);
+  // Onboarding: one line of text, Connect account as the primary action and Import report as the secondary one.
+  assert.equal(await evaluate("[document.querySelector('.onboarding-bar>p').textContent,document.querySelector('.onboarding-bar .primary-button').textContent.trim(),document.querySelector('.onboarding-bar .ghost-button').textContent.trim(),document.querySelectorAll('.onboarding-bar button').length].join('|')"),'Connect a calendar to get started.|Connect account|Import report|2');
   // Sidebar: one way to do each thing. Create event carries a single plus icon.
   assert.equal(await evaluate("document.querySelectorAll('.create-button svg').length+':'+document.querySelector('.create-button').textContent.trim()"),'1:Create event');
   // The accounts entry is short enough to never truncate in the sidebar.
