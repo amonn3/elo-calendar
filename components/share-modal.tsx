@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, Link2, LoaderCircle, Send, ShieldCheck, Trash2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, Link2, LoaderCircle, Trash2 } from 'lucide-react';
 import type { Account } from '../lib/calendar';
 import { dateFromKey } from '../lib/calendar';
 import { MAX_ROLLING_DAYS, ROLLING_DAYS, SHARE_DURATIONS, shiftDateKey } from '../lib/free-slots';
@@ -50,11 +50,11 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
   // A permanent link is usually public, so it starts with approval on; the owner can still turn it off.
   const setRolling = (value: boolean) => { setForm(f => ({ ...f, rolling: value, requireApproval: value })); setResult(null); };
   return <>
-    <div className="modal-icon"><Send size={22}/></div><h2 id="modal-title">{t.title}</h2><p className="modal-description">{t.intro}</p>
+    <h2 id="modal-title">{t.title}</h2><p className="modal-description">{t.intro}</p>
     <div className="login-tabs share-modes" role="group" aria-label={t.modeLabel}>{(['elo', 'calendly'] as const).map(m => <button key={m} type="button" aria-pressed={mode === m} className={mode === m ? 'selected' : ''} disabled={busy} onClick={() => { setMode(m); setResult(null); setError(''); setCalendlyFailed(false); }}>{m === 'elo' ? t.modeElo : t.modeCalendly}</button>)}</div>
     {result ? <div className="share-result" role="status"><p><Check size={15}/> {result.summary}</p><input readOnly value={result.url} aria-label={t.linkName} onFocus={e => e.currentTarget.select()}/><div className="modal-actions"><button type="button" className="outline-button" onClick={() => setResult(null)}>{t.another}</button><a className="outline-button" href={result.url} target="_blank" rel="noreferrer"><ExternalLink size={15}/> {t.open}</a><button type="button" className="primary-button" onClick={() => copy(result.url)}><Copy size={15}/> {t.copy}</button></div></div>
     : <form onSubmit={e => { e.preventDefault(); create(mode); }}>
-      {mode === 'calendly' && !calendly.configured && <div className="demo-note"><ShieldCheck size={16}/><span>{t.notConfigured}</span></div>}
+      {mode === 'calendly' && !calendly.configured && <p className="modal-note">{t.notConfigured}</p>}
       {mode === 'calendly' && calendly.configured && !calendly.connected && <div className="share-calendly"><p>{t.connectText}</p><button type="button" className="primary-button" disabled={busy} onClick={connectCalendly}>{busy ? <LoaderCircle className="spin" size={15}/> : <Link2 size={15}/>} {t.connect}</button></div>}
       {mode === 'calendly' && calendly.connected && <div className="share-calendly connected"><span><Check size={14}/> {t.connectedAs(calendly.email)}</span><button type="button" className="text-button" disabled={busy} onClick={disconnectCalendly}>{t.disconnect}</button></div>}
       {(mode === 'elo' || calendly.connected) && <fieldset disabled={busy} className="event-fields">
@@ -73,9 +73,8 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
         {/* Calendly confirms bookings on its own side, so approval exists only for elo links. */}
         {mode === 'elo' && <><label className="check-row"><input type="checkbox" checked={form.requireApproval} onChange={e => set('requireApproval', e.target.checked)}/> {t.requireApproval}</label><p className="share-hint">{t.requireApprovalHint}</p></>}
       </fieldset>}
-      {mode === 'elo' && <div className="demo-note"><ShieldCheck size={16}/><span>{t.eloIntro}</span></div>}
       {/* Only the Calendly link is a snapshot; the elo link recalculates free time on every visit. */}
-      {mode === 'calendly' && calendly.connected && <div className="demo-note"><ShieldCheck size={16}/><span>{t.note}</span></div>}
+      {mode === 'calendly' && calendly.connected && <p className="modal-note">{t.note}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions">
         {calendlyFailed && <button type="button" className="outline-button" disabled={busy || !form.accountId} onClick={() => create('elo')}>{t.fallback}</button>}

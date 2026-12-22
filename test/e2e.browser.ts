@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { MAX_SPOTS } from '../lib/free-slots.ts';
 // Only the Chrome DevTools Protocol fields this test reads.
 type CdpResult={targetId?:string;sessionId?:string;data?:string;exceptionDetails?:{text:string};result?:{value:unknown}};
 test('real browser: login gate, signup, empty calendar, theme persistence, password change, logout everywhere, language switch, and mobile layout', {timeout:90_000}, async()=>{
@@ -42,6 +43,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   assert.equal(await evaluate("document.querySelectorAll('.event').length"),0);
   // Onboarding: one line of text, Connect account as the primary action and Import report as the secondary one.
   assert.equal(await evaluate("[document.querySelector('.onboarding-bar>p').textContent,document.querySelector('.onboarding-bar .primary-button').textContent.trim(),document.querySelector('.onboarding-bar .ghost-button').textContent.trim(),document.querySelectorAll('.onboarding-bar button').length].join('|')"),'Connect a calendar to get started.|Connect account|Import report|2');
+  // The calendar footer keeps the © Amon Corporation™ mark, without the decorative status dot.
+  assert.equal(await evaluate("document.querySelector('.calendar-footer .trademark').textContent+':'+Boolean(document.querySelector('.calendar-footer .status-dot'))"),'© Amon Corporation™:false');
   // The week total is a single footer line in the day panel; with no time booked there is no bar.
   assert.equal(await evaluate("document.querySelector('.day-panel .week-balance').textContent+':'+Boolean(document.querySelector('.week-balance .balance-bar'))"),'Your time this week0h:false');
   // Sidebar: one way to do each thing. Create event carries a single plus icon.
@@ -56,6 +59,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   assert.equal(await evaluate("[...document.querySelectorAll('.sidebar .profile strong, .sidebar .profile small')].map(e=>e.textContent).join('|')"),`Browser QA|${testEmail}`);
   // Share modal: clearing a date with Backspace must not crash the screen, and leaving the field empty restores today.
   await evaluate("[...document.querySelectorAll('button')].find(b=>b.querySelector('.lucide-send')).click()");await waitFor("document.querySelectorAll('.modal input[type=date]').length===2");
+  assert.equal(await evaluate("document.querySelector('.modal-close').nextElementSibling.tagName+':'+Boolean(document.querySelector('.modal .modal-icon,.modal .demo-note,.modal .modal-note'))"),'H2:false');
   const shareToday=await evaluate("document.querySelector('.modal input[type=date]').value");
   const backspace=async()=>{for(let i=0;i<3;i++){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Backspace',code:'Backspace',windowsVirtualKeyCode:8});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Backspace',code:'Backspace',windowsVirtualKeyCode:8});}};
   for(const index of [0,1]){
@@ -73,11 +77,17 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]').length===4");
   await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Month').click()");await waitFor("document.querySelector('.month-view')");
   await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelector('.calendar-tools .ui-select-menu')");
+  // Agenda: a week with nothing booked keeps its seven dated rows, each with a quiet dash instead of a sentence.
+  await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Agenda').click()");await waitFor("document.querySelector('.agenda-view')");
+  assert.equal(await evaluate("document.querySelectorAll('.agenda-view section.agenda-empty').length+':'+[...new Set([...document.querySelectorAll('.agenda-none')].map(e=>e.textContent+e.getAttribute('aria-label')))].join()+':'+document.querySelector('.agenda-view').textContent.includes('free time')"),'7:—No events:false');
+  await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelector('.calendar-tools .ui-select-menu')");
   await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Week').click()");await waitFor("!document.querySelector('.month-view')");
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-bar') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
   // The language select lives in the profile preferences, not in the top bar.
   await evaluate("document.querySelector('.sidebar .profile').click()");await waitFor("document.querySelector('.profile-email') && document.querySelector('.modal .language-select .ui-select-trigger')?.textContent==='English' && !document.querySelector('.topbar .language-select')");
+  // Modals open with the title next to the close button: no icon circle, logo or footnote box.
+  assert.equal(await evaluate("document.querySelector('.modal-close').nextElementSibling.tagName+':'+Boolean(document.querySelector('.modal .modal-icon,.modal .brand,.modal .demo-note'))"),'H2:false');
   // Security: a wrong current password is refused in place, the right one changes it, and the next sign-in needs the new one.
   const newPassword=`${password}-new`;
   const fillPassword=(current:string,next:string)=>evaluate(`{const f=document.querySelector('.modal form');f.currentPassword.value=${JSON.stringify(current)};f.newPassword.value=${JSON.stringify(next)};f.requestSubmit()}`);
@@ -123,7 +133,9 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("document.querySelector('#booking-name').value='Paula Portfolio';document.querySelector('#booking-email').value='paula@example.invalid';document.querySelector('.booking-form').requestSubmit()");
   await waitFor("document.querySelector('.booking-card h1')?.textContent==='Time confirmed.' && document.querySelector('.booking-another')");
   await screenshot('booking-another');
-  await evaluate("document.querySelector('.booking-another').click()");await waitFor(`document.querySelectorAll('.booking-slots button').length===${before-1}`);
+  await evaluate("document.querySelector('.booking-another').click()");
+  // The page lists at most MAX_SPOTS slots: when more are free, the next one takes the booked slot's place.
+  await waitFor(`document.querySelectorAll('.booking-slots button').length===${before<MAX_SPOTS?before-1:before}`);
   // Back in elo, wait until the calendar has hydrated (the profile opens), then close it for the steps below.
   await send('Page.navigate',{url:base});await waitFor("document.querySelector('.profile-email') || (document.querySelector('.sidebar .profile')?.click(), false)");
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");await waitFor("!document.querySelector('.profile-email')");
@@ -161,7 +173,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await send('Page.reload');await waitFor("document.querySelector('.day-panel-toggle')");
   // On a phone the pill stays in the toolbar without overflowing, and still toggles the filter.
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await waitFor("document.querySelector('.conflict-pill').getBoundingClientRect().width>0 && document.querySelector('.conflict-pill').getBoundingClientRect().right<=innerWidth && document.documentElement.scrollWidth<=innerWidth");
+  await waitFor("document.querySelector('.conflict-pill')?.getBoundingClientRect().width>0 && document.querySelector('.conflict-pill').getBoundingClientRect().right<=innerWidth && document.documentElement.scrollWidth<=innerWidth");
   // Phones have no day panel and no toggle for it.
   assert.equal(await evaluate("!document.querySelector('.day-panel')?.getBoundingClientRect().width && !document.querySelector('.detail-toggle')?.getBoundingClientRect().width"),true);
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);await screenshot('conflict-pill-mobile');

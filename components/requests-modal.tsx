@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Check, Inbox, LoaderCircle, X } from 'lucide-react';
+import { Check, LoaderCircle, X } from 'lucide-react';
 import { dateFromKey } from '../lib/calendar';
 import { useI18n } from './i18n';
 export type BookingRequest = { id: string; title: string; name: string; email: string; note: string; date: string; start: string; end: string };
@@ -22,7 +22,7 @@ export function RequestsModal({ api, requests, onAnswered, onReload, onClose }: 
     } finally { setBusy(''); }
   }
   return <>
-    <div className="modal-icon"><Inbox size={22}/></div><h2 id="modal-title">{t.title}</h2>
+    <h2 id="modal-title">{t.title}</h2>
     <p className="modal-description">{requests.length ? t.intro(requests.length) : t.empty}</p>
     <ul className="request-list">{requests.map(r => <li key={r.id} className="request-item">
       <div><strong>{r.name}</strong><small>{r.email}</small><span>{t.when(longDate(r.date), r.start, r.end)}</span><small>{t.via(r.title)}</small>{r.note && <p>{r.note}</p>}</div>
