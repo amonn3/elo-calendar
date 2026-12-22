@@ -36,7 +36,7 @@ export const pt={
   onboardingText:'Conecte um calendário para começar.',importReport:'Importar relatório',
   today:'Hoje',previousPeriod:'Período anterior',nextPeriod:'Próximo período',searchEvents:'Buscar eventos',searchPlaceholder:'Buscar evento',viewLabel:'Visualização do calendário',collapseDetails:'Ocultar painel do dia',expandDetails:'Mostrar painel do dia',
   showingConflicts:'Exibindo eventos com conflito',conflictCount:(n:number)=>n===1?'1 conflito':`${n} conflitos`,clearFilter:'Limpar filtro',todayBadge:'HOJE',allDay:'Dia todo',createAt:(date:string,hour:number)=>`Criar evento em ${date} às ${hour} horas`,createOnDay:'Criar evento neste dia',moreEvents:(n:number)=>`+${n} eventos`,
-  freeDay:'Um dia com espaço livre.',noResults:(q:string)=>`Nenhum evento encontrado neste período para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visíveis`,
+  agendaEmpty:'Sem eventos',noResults:(q:string)=>`Nenhum evento encontrado neste período para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visíveis`,
   dayAppointments:(n:number)=>`${n} compromissos`,inYourDay:'no seu dia',wholeDay:'Dia inteiro',
   emptyDayTitle:'Um dia cheio de possibilidades.',emptyDayText:'Você ainda não tem compromissos por aqui.',createOne:'Criar um evento',
   weekTime:'Seu tempo na semana',

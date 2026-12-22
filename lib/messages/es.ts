@@ -36,7 +36,7 @@ export const es:Messages={
   onboardingText:'Conecta un calendario para empezar.',importReport:'Importar informe',
   today:'Hoy',previousPeriod:'Periodo anterior',nextPeriod:'Periodo siguiente',searchEvents:'Buscar eventos',searchPlaceholder:'Buscar evento',viewLabel:'Vista del calendario',collapseDetails:'Ocultar panel del día',expandDetails:'Mostrar panel del día',
   showingConflicts:'Mostrando eventos en conflicto',conflictCount:(n:number)=>n===1?'1 conflicto':`${n} conflictos`,clearFilter:'Quitar filtro',todayBadge:'HOY',allDay:'Todo el día',createAt:(date:string,hour:number)=>`Crear evento el ${date} a las ${hour}:00`,createOnDay:'Crear evento este día',moreEvents:(n:number)=>`+${n} eventos`,
-  freeDay:'Un día con espacio libre.',noResults:(q:string)=>`No se encontraron eventos en este periodo para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visibles`,
+  agendaEmpty:'Sin eventos',noResults:(q:string)=>`No se encontraron eventos en este periodo para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visibles`,
   dayAppointments:(n:number)=>`${n} compromisos`,inYourDay:'en tu día',wholeDay:'Todo el día',
   emptyDayTitle:'Un día lleno de posibilidades.',emptyDayText:'Todavía no tienes compromisos aquí.',createOne:'Crear un evento',
   weekTime:'Tu tiempo en la semana',

@@ -74,6 +74,10 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]').length===4");
   await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Month').click()");await waitFor("document.querySelector('.month-view')");
   await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelector('.calendar-tools .ui-select-menu')");
+  // Agenda: a week with nothing booked keeps its seven dated rows, each with a quiet dash instead of a sentence.
+  await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Agenda').click()");await waitFor("document.querySelector('.agenda-view')");
+  assert.equal(await evaluate("document.querySelectorAll('.agenda-view section.agenda-empty').length+':'+[...new Set([...document.querySelectorAll('.agenda-none')].map(e=>e.textContent+e.getAttribute('aria-label')))].join()+':'+document.querySelector('.agenda-view').textContent.includes('free time')"),'7:—No events:false');
+  await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelector('.calendar-tools .ui-select-menu')");
   await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Week').click()");await waitFor("!document.querySelector('.month-view')");
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-bar') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");

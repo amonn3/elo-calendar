@@ -36,7 +36,7 @@ export const en:Messages={
   onboardingText:'Connect a calendar to get started.',importReport:'Import report',
   today:'Today',previousPeriod:'Previous period',nextPeriod:'Next period',searchEvents:'Search events',searchPlaceholder:'Search event',viewLabel:'Calendar view',collapseDetails:'Hide day panel',expandDetails:'Show day panel',
   showingConflicts:'Showing conflicting events',conflictCount:(n:number)=>n===1?'1 conflict':`${n} conflicts`,clearFilter:'Clear filter',todayBadge:'TODAY',allDay:'All day',createAt:(date:string,hour:number)=>`Create event on ${date} at ${hour}:00`,createOnDay:'Create event on this day',moreEvents:(n:number)=>`+${n} events`,
-  freeDay:'A day with free time.',noResults:(q:string)=>`No events found in this period for “${q}”.`,visibleCalendars:(n:number)=>`${n} visible calendars`,
+  agendaEmpty:'No events',noResults:(q:string)=>`No events found in this period for “${q}”.`,visibleCalendars:(n:number)=>`${n} visible calendars`,
   dayAppointments:(n:number)=>`${n} appointments`,inYourDay:'in your day',wholeDay:'All day',
   emptyDayTitle:'A day full of possibilities.',emptyDayText:'You don’t have any appointments here yet.',createOne:'Create an event',
   weekTime:'Your time this week',
