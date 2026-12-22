@@ -143,9 +143,13 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await send('Page.reload');await waitFor("document.querySelector('.language-select .ui-select-trigger')?.textContent==='Português' && !document.querySelector('.language-select .ui-select-menu') && document.documentElement.lang==='pt-BR'");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Entre na sua conta para continuar.');
   // Keyboard: arrows move through the menu and Enter picks the highlighted language.
-  await evaluate("document.querySelector('.language-select .ui-select-trigger').focus()");
+  // The select is server-rendered: a key pressed before hydration is lost, so retry the first ArrowDown until the menu opens.
   const key=async(name:string,code=name)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key:name,code});await send('Input.dispatchKeyEvent',{type:'keyUp',key:name,code});};
-  await key('ArrowDown');await waitFor("document.activeElement?.lang==='pt'");
+  for(let tries=0;!await evaluate("Boolean(document.querySelector('.language-select .ui-select-menu'))");tries++){
+   if(tries===50)throw new Error('The language menu never opened from the keyboard.');
+   await evaluate("document.querySelector('.language-select .ui-select-trigger').focus()");await key('ArrowDown');await new Promise(r=>setTimeout(r,200));
+  }
+  await waitFor("document.activeElement?.lang==='pt'");
   await key('ArrowDown');await waitFor("document.activeElement?.lang==='es'");
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
   await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Crear cuenta') && document.documentElement.lang==='es-ES'");
