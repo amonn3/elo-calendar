@@ -29,7 +29,7 @@ export const es:Messages={
   savedLocal:'Evento guardado en la agenda de elo.',savedRemote:'Evento guardado en el calendario de la cuenta.',saveFailed:'No se pudo guardar.',deletedLocal:'Evento eliminado de la agenda de elo.',deletedRemote:'Evento eliminado del calendario de la cuenta.',deleteFailed:'No se pudo eliminar.',
   createEvent:'Crear evento',myCalendar:'Mi calendario',accountsNav:'Cuentas',
   myCalendars:'MIS AGENDAS',addCalendar:'Añadir agenda',editCalendar:(name:string)=>`Editar agenda ${name}`,hiddenCount:(n:number)=>n===1?'1 agenda oculta':`${n} agendas ocultas`,showCalendar:(name:string)=>`Mostrar agenda ${name}`,showAgain:'Mostrar de nuevo',
-  syncing:'Sincronizando…',help:'Ayuda y primeros pasos',personalSpace:'Tu espacio personal',
+  syncing:'Sincronizando…',help:'Ayuda y primeros pasos',
   collapseMenu:'Contraer menú',expandMenu:'Expandir menú',closeMenu:'Cerrar menú',openMenu:'Abrir menú',refresh:'Actualizar agendas',notifications:'Notificaciones',overlapsThisWeek:(n:number)=>`Hay ${n} eventos superpuestos esta semana.`,noNotifications:'Sin notificaciones. Tu agenda está al día.',
   connectAccount:'Conectar cuenta',
   retry:'Intentar de nuevo',seeAccounts:'Ver cuentas',loading:'Cargando tus agendas…',

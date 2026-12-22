@@ -48,6 +48,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   assert.equal(await evaluate("[...document.querySelectorAll('.sidebar button')].filter(b=>/Add calendar/.test(b.textContent+(b.getAttribute('aria-label')||''))).map(b=>b.closest('.section-label')?'heading':'other').join()"),'heading');
   // No unlabeled status row above Help: sync progress is told by the refresh button instead.
   assert.equal(await evaluate("!document.querySelector('.sync-status') && document.querySelector('.topbar .lucide-refresh-cw').closest('button').getAttribute('aria-label')"),'Refresh calendars');
+  // The profile card shows who is signed in, name and e-mail, without a filler subtitle.
+  assert.equal(await evaluate("[...document.querySelectorAll('.sidebar .profile strong, .sidebar .profile small')].map(e=>e.textContent).join('|')"),`Browser QA|${testEmail}`);
   // Share modal: clearing a date with Backspace must not crash the screen, and leaving the field empty restores today.
   await evaluate("[...document.querySelectorAll('button')].find(b=>b.querySelector('.lucide-send')).click()");await waitFor("document.querySelectorAll('.modal input[type=date]').length===2");
   const shareToday=await evaluate("document.querySelector('.modal input[type=date]').value");
