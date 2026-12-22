@@ -60,7 +60,7 @@ export const es:Messages={
   help1Title:'Una vista de todas las cuentas',help1:'Usa los colores para reconocer cada agenda. Haz clic en la casilla de una cuenta para ocultar o mostrar sus eventos.',
   help2Title:'Crea en el lugar correcto',help2:'Haz clic en un horario o en “Crear evento” y elige en qué agenda guardarlo. Haz clic en un evento para editarlo o eliminarlo.',
   help3Title:'Encuentra los choques de horario',help3:'Los eventos superpuestos reciben un aviso. También ves los conflictos al crear un compromiso.',
-  helpNote:'Tus eventos se consultan directamente en las agendas conectadas. Las creaciones, ediciones y eliminaciones se envían a la cuenta que elegiste. Los horarios se muestran en la hora de Brasilia (GMT−3).',letsGo:'Vamos a organizarnos',dismiss:'Descartar aviso',
+  letsGo:'Vamos a organizarnos',dismiss:'Descartar aviso',
  },
  share:{
   button:'Compartir horarios',title:'Comparte tus horarios libres.',

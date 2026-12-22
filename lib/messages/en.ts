@@ -60,7 +60,7 @@ export const en:Messages={
   help1Title:'One view of every account',help1:'Use the colors to recognize each calendar. Click an account’s checkbox to hide or show its events.',
   help2Title:'Create in the right place',help2:'Click a time slot or “Create event” and choose which calendar to save to. Click an event to edit or delete it.',
   help3Title:'Spot schedule clashes',help3:'Overlapping events get a warning. You also see conflicts when creating an appointment.',
-  helpNote:'Your events are read directly from the connected calendars. Creations, edits and deletions are sent to the account you chose. Times are shown in Brasília time (GMT−3).',letsGo:'Let’s get organized',dismiss:'Dismiss notice',
+  letsGo:'Let’s get organized',dismiss:'Dismiss notice',
  },
  share:{
   button:'Share free time',title:'Share your free time.',
