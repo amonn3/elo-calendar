@@ -38,8 +38,10 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   testEmail=`browser-${randomUUID()}@example.invalid`;
   const password=randomUUID()+randomUUID();
   await evaluate(`document.querySelector('#name').value='Browser QA';document.querySelector('#email').value=${JSON.stringify(testEmail)};document.querySelector('#password').value=${JSON.stringify(password)};document.querySelector('form').requestSubmit()`);
-  await waitFor("location.pathname==='/' && document.querySelector('.onboarding-card')");
+  await waitFor("location.pathname==='/' && document.querySelector('.onboarding-bar')");
   assert.equal(await evaluate("document.querySelectorAll('.event').length"),0);
+  // Onboarding: one line of text, Connect account as the primary action and Import report as the secondary one.
+  assert.equal(await evaluate("[document.querySelector('.onboarding-bar>p').textContent,document.querySelector('.onboarding-bar .primary-button').textContent.trim(),document.querySelector('.onboarding-bar .ghost-button').textContent.trim(),document.querySelectorAll('.onboarding-bar button').length].join('|')"),'Connect a calendar to get started.|Connect account|Import report|2');
   // Sidebar: one way to do each thing. Create event carries a single plus icon.
   assert.equal(await evaluate("document.querySelectorAll('.create-button svg').length+':'+document.querySelector('.create-button').textContent.trim()"),'1:Create event');
   // The accounts entry is short enough to never truncate in the sidebar.
@@ -71,7 +73,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("document.querySelector('.calendar-tools .ui-select-trigger').click()");await waitFor("document.querySelector('.calendar-tools .ui-select-menu')");
   await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Week').click()");await waitFor("!document.querySelector('.month-view')");
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
-  await send('Page.reload');await waitFor("document.querySelector('.onboarding-card') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
+  await send('Page.reload');await waitFor("document.querySelector('.onboarding-bar') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
   // The language select lives in the profile preferences, not in the top bar.
   await evaluate("document.querySelector('.sidebar .profile').click()");await waitFor("document.querySelector('.profile-email') && document.querySelector('.modal .language-select .ui-select-trigger')?.textContent==='English' && !document.querySelector('.topbar .language-select')");
   // Security: a wrong current password is refused in place, the right one changes it, and the next sign-in needs the new one.
@@ -83,7 +85,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent.includes('Sign out of my account')).click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
   const signIn=(secret:string)=>evaluate(`document.querySelector('#email').value=${JSON.stringify(testEmail)};document.querySelector('#password').value=${JSON.stringify(secret)};document.querySelector('form').requestSubmit()`);
   await signIn(password);await waitFor("document.querySelector('.login-error')");
-  await signIn(newPassword);await waitFor("location.pathname==='/' && document.querySelector('.onboarding-card')");
+  await signIn(newPassword);await waitFor("location.pathname==='/' && document.querySelector('.onboarding-bar')");
   // Booking approval: bookings on an approval link become requests, which open on their own at the next visit and are answered there.
   const calendarDay=(days:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Fortaleza'}).format(new Date(Date.now()+days*86_400_000));const tomorrow=calendarDay(1);
   const report='Relatório de reuniões: 13/11 a 13/11/2026\nSex 13/11\n09h30–09h45 · Daily\nTotal: 1';

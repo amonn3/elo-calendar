@@ -33,7 +33,7 @@ export const es:Messages={
   collapseMenu:'Contraer menú',expandMenu:'Expandir menú',closeMenu:'Cerrar menú',openMenu:'Abrir menú',refresh:'Actualizar agendas',notifications:'Notificaciones',overlapsThisWeek:(n:number)=>`Hay ${n} eventos superpuestos esta semana.`,noNotifications:'Sin notificaciones. Tu agenda está al día.',
   connectAccount:'Conectar cuenta',
   retry:'Intentar de nuevo',seeAccounts:'Ver cuentas',loading:'Cargando tus agendas…',
-  onboardingTitle:'Tu rutina empieza con una conexión.',onboardingText:'Añade tu primera cuenta de Google o Microsoft, o importa un informe de reuniones cuando tu empresa no permita conectar el calendario.',importReport:'Importar informe',connectFirst:'Conectar primera cuenta',
+  onboardingText:'Conecta un calendario para empezar.',importReport:'Importar informe',
   today:'Hoy',previousPeriod:'Periodo anterior',nextPeriod:'Periodo siguiente',searchEvents:'Buscar eventos',searchPlaceholder:'Buscar evento',viewLabel:'Vista del calendario',toggleDetails:'Alternar resumen del día',
   showingConflicts:'Mostrando eventos en conflicto',conflictCount:(n:number)=>n===1?'1 conflicto':`${n} conflictos`,clearFilter:'Quitar filtro',todayBadge:'HOY',allDay:'Todo el día',createAt:(date:string,hour:number)=>`Crear evento el ${date} a las ${hour}:00`,createOnDay:'Crear evento este día',moreEvents:(n:number)=>`+${n} eventos`,
   freeDay:'Un día con espacio libre.',noResults:(q:string)=>`No se encontraron eventos en este periodo para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visibles`,
