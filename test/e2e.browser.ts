@@ -42,6 +42,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   assert.equal(await evaluate("document.querySelectorAll('.event').length"),0);
   // Onboarding: one line of text, Connect account as the primary action and Import report as the secondary one.
   assert.equal(await evaluate("[document.querySelector('.onboarding-bar>p').textContent,document.querySelector('.onboarding-bar .primary-button').textContent.trim(),document.querySelector('.onboarding-bar .ghost-button').textContent.trim(),document.querySelectorAll('.onboarding-bar button').length].join('|')"),'Connect a calendar to get started.|Connect account|Import report|2');
+  // The week total is a single footer line in the day panel; with no time booked there is no bar.
+  assert.equal(await evaluate("document.querySelector('.day-panel .week-balance').textContent+':'+Boolean(document.querySelector('.week-balance .balance-bar'))"),'Your time this week0h:false');
   // Sidebar: one way to do each thing. Create event carries a single plus icon.
   assert.equal(await evaluate("document.querySelectorAll('.create-button svg').length+':'+document.querySelector('.create-button').textContent.trim()"),'1:Create event');
   // The accounts entry is short enough to never truncate in the sidebar.
@@ -135,6 +137,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   // Each day panel item shows its time once, as a range.
   assert.equal(await evaluate("[...document.querySelectorAll('.day-panel .timeline-item')].find(i=>i.textContent.includes('Pill A'))?.textContent.split('20:00').length-1"),1);
   assert.equal(await evaluate("[...document.querySelectorAll('.day-panel .timeline-item')].find(i=>i.textContent.includes('Pill A'))?.textContent.includes('20:00 – 21:00')"),true);
+  assert.equal(await evaluate("Boolean(document.querySelector('.week-balance .balance-bar')) && document.querySelector('.day-panel .week-balance').getBoundingClientRect().height<60"),true);
   const pillFilter="document.querySelector('.conflict-pill').getAttribute('aria-pressed')==='true' && document.querySelector('.filter-banner') && document.querySelectorAll('.event').length===2 && document.querySelectorAll('.event.has-conflict').length===2";
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);
   await screenshot('conflict-pill-active');

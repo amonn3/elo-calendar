@@ -39,7 +39,7 @@ export const en:Messages={
   freeDay:'A day with free time.',noResults:(q:string)=>`No events found in this period for “${q}”.`,visibleCalendars:(n:number)=>`${n} visible calendars`,
   dayAppointments:(n:number)=>`${n} appointments`,inYourDay:'in your day',wholeDay:'All day',
   emptyDayTitle:'A day full of possibilities.',emptyDayText:'You don’t have any appointments here yet.',createOne:'Create an event',
-  weekTime:'Your time this week',ofAppointments:'of appointments',
+  weekTime:'Your time this week',
   eventEditTitle:'Your appointment',eventNewTitle:'A new appointment',eventIntro:'Choose the calendar and find room in your day.',eventTitle:'Event title',eventTitlePlaceholder:'What are we planning?',saveTo:'Save to calendar',date:'Date',start:'Start',end:'End',
   location:'Location or meeting link',locationPlaceholder:'Add a location or video call',description:'Description',optional:'optional',descriptionPlaceholder:'Any detail to remember?',
   conflictWarning:(list:string)=>`This time overlaps with ${list}. You can save anyway.`,readOnly:'This event is read-only in elo. For all-day or multi-day events, make changes in the source calendar.',

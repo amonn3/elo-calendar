@@ -39,7 +39,7 @@ export const pt={
   freeDay:'Um dia com espaço livre.',noResults:(q:string)=>`Nenhum evento encontrado neste período para “${q}”.`,visibleCalendars:(n:number)=>`${n} agendas visíveis`,
   dayAppointments:(n:number)=>`${n} compromissos`,inYourDay:'no seu dia',wholeDay:'Dia inteiro',
   emptyDayTitle:'Um dia cheio de possibilidades.',emptyDayText:'Você ainda não tem compromissos por aqui.',createOne:'Criar um evento',
-  weekTime:'Seu tempo na semana',ofAppointments:'de compromissos',
+  weekTime:'Seu tempo na semana',
   eventEditTitle:'Seu compromisso',eventNewTitle:'Um novo compromisso',eventIntro:'Escolha a agenda e encontre um espaço no seu dia.',eventTitle:'Título do evento',eventTitlePlaceholder:'O que vamos planejar?',saveTo:'Salvar na agenda',date:'Data',start:'Início',end:'Término',
   location:'Local ou link da reunião',locationPlaceholder:'Adicionar local ou videoconferência',description:'Descrição',optional:'opcional',descriptionPlaceholder:'Algum detalhe para lembrar?',
   conflictWarning:(list:string)=>`Este horário coincide com ${list}. Você pode salvar mesmo assim.`,readOnly:'Este evento é somente leitura no elo. Para eventos de dia inteiro ou que atravessam dias, faça alterações no calendário de origem.',
