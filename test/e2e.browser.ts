@@ -62,7 +62,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("[...document.querySelectorAll('.calendar-tools .ui-select-menu [role=option]')].find(o=>o.textContent==='Week').click()");await waitFor("!document.querySelector('.month-view')");
   await evaluate("document.querySelector('[role=switch]').click()");await waitFor("document.documentElement.dataset.theme==='dark'");await new Promise(r=>setTimeout(r,200));await screenshot('calendar-dark-empty');
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-card') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
-  await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
+  // The language select lives in the profile preferences, not in the top bar.
+  await evaluate("document.querySelector('.sidebar .profile').click()");await waitFor("document.querySelector('.profile-email') && document.querySelector('.modal .language-select .ui-select-trigger')?.textContent==='English' && !document.querySelector('.topbar .language-select')");
   // Security: a wrong current password is refused in place, the right one changes it, and the next sign-in needs the new one.
   const newPassword=`${password}-new`;
   const fillPassword=(current:string,next:string)=>evaluate(`{const f=document.querySelector('.modal form');f.currentPassword.value=${JSON.stringify(current)};f.newPassword.value=${JSON.stringify(next)};f.requestSubmit()}`);
@@ -110,7 +111,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await screenshot('booking-another');
   await evaluate("document.querySelector('.booking-another').click()");await waitFor(`document.querySelectorAll('.booking-slots button').length===${before-1}`);
   // Back in elo, wait until the calendar has hydrated (the profile opens), then close it for the steps below.
-  await send('Page.navigate',{url:base});await waitFor("document.querySelector('.profile-email') || (document.querySelector('[aria-label=\"Your profile\"]')?.click(), false)");
+  await send('Page.navigate',{url:base});await waitFor("document.querySelector('.profile-email') || (document.querySelector('.sidebar .profile')?.click(), false)");
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");await waitFor("!document.querySelector('.profile-email')");
   // Conflict pill: hidden without overlaps; two overlapping events today show "1 conflict", and the pill toggles the conflict filter.
   assert.equal(await evaluate("Boolean(document.querySelector('.conflict-pill'))"),false);
@@ -127,7 +128,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor(pillFilter);await screenshot('conflict-pill-mobile');
   await evaluate("document.querySelector('.conflict-pill').click()");await waitFor("!document.querySelector('.filter-banner')");
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
-  await evaluate("document.querySelector('[aria-label=\"Your profile\"]').click()");await waitFor("document.querySelector('.profile-email')");
+  await evaluate("document.querySelector('.sidebar .profile').click()");await waitFor("document.querySelector('.profile-email')");
   await evaluate("[...document.querySelectorAll('.modal button')].find(b=>b.textContent==='Sign out of every session').click()");await waitFor("location.pathname==='/login' && document.querySelector('#email')");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)"),401);
   const protectedResponse=await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.status)");assert.equal(protectedResponse,401);
@@ -142,9 +143,13 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await send('Page.reload');await waitFor("document.querySelector('.language-select .ui-select-trigger')?.textContent==='Português' && !document.querySelector('.language-select .ui-select-menu') && document.documentElement.lang==='pt-BR'");
   assert.equal(await evaluate("fetch('/api/calendar?from=2026-11-01&to=2026-12-01').then(r=>r.json()).then(r=>r.error)"),'Entre na sua conta para continuar.');
   // Keyboard: arrows move through the menu and Enter picks the highlighted language.
-  await evaluate("document.querySelector('.language-select .ui-select-trigger').focus()");
+  // The select is server-rendered: a key pressed before hydration is lost, so retry the first ArrowDown until the menu opens.
   const key=async(name:string,code=name)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key:name,code});await send('Input.dispatchKeyEvent',{type:'keyUp',key:name,code});};
-  await key('ArrowDown');await waitFor("document.activeElement?.lang==='pt'");
+  for(let tries=0;!await evaluate("Boolean(document.querySelector('.language-select .ui-select-menu'))");tries++){
+   if(tries===50)throw new Error('The language menu never opened from the keyboard.');
+   await evaluate("document.querySelector('.language-select .ui-select-trigger').focus()");await key('ArrowDown');await new Promise(r=>setTimeout(r,200));
+  }
+  await waitFor("document.activeElement?.lang==='pt'");
   await key('ArrowDown');await waitFor("document.activeElement?.lang==='es'");
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
   await waitFor("[...document.querySelectorAll('.login-tabs button')].some(b=>b.textContent==='Crear cuenta') && document.documentElement.lang==='es-ES'");
