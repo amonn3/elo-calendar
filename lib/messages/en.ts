@@ -38,7 +38,7 @@ export const en:Messages={
   showingConflicts:'Showing conflicting events',conflictCount:(n:number)=>n===1?'1 conflict':`${n} conflicts`,clearFilter:'Clear filter',todayBadge:'TODAY',allDay:'All day',createAt:(date:string,hour:number)=>`Create event on ${date} at ${hour}:00`,createOnDay:'Create event on this day',moreEvents:(n:number)=>`+${n} events`,
   agendaEmpty:'No events',noResults:(q:string)=>`No events found in this period for “${q}”.`,visibleCalendars:(n:number)=>`${n} visible calendars`,
   dayAppointments:(n:number)=>`${n} appointments`,inYourDay:'in your day',wholeDay:'All day',
-  emptyDayTitle:'A day full of possibilities.',emptyDayText:'You don’t have any appointments here yet.',createOne:'Create an event',
+  emptyDayTitle:(today:boolean):string=>today?'No events today.':'No events on this day.',
   weekTime:'Your time this week',
   eventEditTitle:'Your appointment',eventNewTitle:'A new appointment',eventIntro:'Choose the calendar and find room in your day.',eventTitle:'Event title',eventTitlePlaceholder:'What are we planning?',saveTo:'Save to calendar',date:'Date',start:'Start',end:'End',
   location:'Location or meeting link',locationPlaceholder:'Add a location or video call',description:'Description',optional:'optional',descriptionPlaceholder:'Any detail to remember?',
