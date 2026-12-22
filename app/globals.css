@@ -255,7 +255,7 @@ html{font-size:16px}
 @media(max-width:760px){.share-row{grid-template-columns:1fr 1fr}.heading-actions{gap:6px}}
 
 /* Collapsible sidebar: an icon rail on tablet/desktop, a drawer with a backdrop on mobile. */
-.sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:22px}
 .sidebar-head .brand{min-width:0}
 .sidebar-collapse,.sidebar-close{width:32px;height:32px;flex-shrink:0;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
 .sidebar-collapse:hover,.sidebar-collapse:focus-visible,.sidebar-close:hover,.sidebar-close:focus-visible{background:var(--hover);color:var(--ink)}
