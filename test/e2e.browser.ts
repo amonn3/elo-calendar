@@ -56,6 +56,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   assert.equal(await evaluate("[...document.querySelectorAll('.sidebar .profile strong, .sidebar .profile small')].map(e=>e.textContent).join('|')"),`Browser QA|${testEmail}`);
   // Share modal: clearing a date with Backspace must not crash the screen, and leaving the field empty restores today.
   await evaluate("[...document.querySelectorAll('button')].find(b=>b.querySelector('.lucide-send')).click()");await waitFor("document.querySelectorAll('.modal input[type=date]').length===2");
+  assert.equal(await evaluate("document.querySelector('.modal-close').nextElementSibling.tagName+':'+Boolean(document.querySelector('.modal .modal-icon,.modal .demo-note,.modal .modal-note'))"),'H2:false');
   const shareToday=await evaluate("document.querySelector('.modal input[type=date]').value");
   const backspace=async()=>{for(let i=0;i<3;i++){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Backspace',code:'Backspace',windowsVirtualKeyCode:8});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Backspace',code:'Backspace',windowsVirtualKeyCode:8});}};
   for(const index of [0,1]){
@@ -78,6 +79,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await send('Page.reload');await waitFor("document.querySelector('.onboarding-bar') && document.querySelector('[role=switch]').getAttribute('aria-checked')==='true'");
   // The language select lives in the profile preferences, not in the top bar.
   await evaluate("document.querySelector('.sidebar .profile').click()");await waitFor("document.querySelector('.profile-email') && document.querySelector('.modal .language-select .ui-select-trigger')?.textContent==='English' && !document.querySelector('.topbar .language-select')");
+  // Modals open with the title next to the close button: no icon circle, logo or footnote box.
+  assert.equal(await evaluate("document.querySelector('.modal-close').nextElementSibling.tagName+':'+Boolean(document.querySelector('.modal .modal-icon,.modal .brand,.modal .demo-note'))"),'H2:false');
   // Security: a wrong current password is refused in place, the right one changes it, and the next sign-in needs the new one.
   const newPassword=`${password}-new`;
   const fillPassword=(current:string,next:string)=>evaluate(`{const f=document.querySelector('.modal form');f.currentPassword.value=${JSON.stringify(current)};f.newPassword.value=${JSON.stringify(next)};f.requestSubmit()}`);
