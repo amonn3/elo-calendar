@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { MAX_SPOTS } from '../lib/free-slots.ts';
 // Only the Chrome DevTools Protocol fields this test reads.
 type CdpResult={targetId?:string;sessionId?:string;data?:string;exceptionDetails?:{text:string};result?:{value:unknown}};
 test('real browser: login gate, signup, empty calendar, theme persistence, password change, logout everywhere, language switch, and mobile layout', {timeout:90_000}, async()=>{
@@ -132,7 +133,9 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   await evaluate("document.querySelector('#booking-name').value='Paula Portfolio';document.querySelector('#booking-email').value='paula@example.invalid';document.querySelector('.booking-form').requestSubmit()");
   await waitFor("document.querySelector('.booking-card h1')?.textContent==='Time confirmed.' && document.querySelector('.booking-another')");
   await screenshot('booking-another');
-  await evaluate("document.querySelector('.booking-another').click()");await waitFor(`document.querySelectorAll('.booking-slots button').length===${before-1}`);
+  await evaluate("document.querySelector('.booking-another').click()");
+  // The page lists at most MAX_SPOTS slots: when more are free, the next one takes the booked slot's place.
+  await waitFor(`document.querySelectorAll('.booking-slots button').length===${before<MAX_SPOTS?before-1:before}`);
   // Back in elo, wait until the calendar has hydrated (the profile opens), then close it for the steps below.
   await send('Page.navigate',{url:base});await waitFor("document.querySelector('.profile-email') || (document.querySelector('.sidebar .profile')?.click(), false)");
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");await waitFor("!document.querySelector('.profile-email')");
