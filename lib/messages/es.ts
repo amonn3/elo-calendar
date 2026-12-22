@@ -30,7 +30,7 @@ export const es:Messages={
   createEvent:'Crear evento',myCalendar:'Mi calendario',connectedAccounts:'Cuentas conectadas',
   myCalendars:'MIS AGENDAS',addCalendar:'Añadir agenda',editCalendar:(name:string)=>`Editar agenda ${name}`,hiddenCount:(n:number)=>n===1?'1 agenda oculta':`${n} agendas ocultas`,showCalendar:(name:string)=>`Mostrar agenda ${name}`,showAgain:'Mostrar de nuevo',
   syncing:'Sincronizando…',synced:'Tus agendas conectadas',help:'Ayuda y primeros pasos',personalSpace:'Tu espacio personal',
-  collapseMenu:'Contraer menú',expandMenu:'Expandir menú',closeMenu:'Cerrar menú',openMenu:'Abrir menú',refresh:'Actualizar agendas',notifications:'Notificaciones',overlapsThisWeek:(n:number)=>`Hay ${n} eventos superpuestos esta semana.`,noNotifications:'Sin notificaciones. Tu agenda está al día.',profile:'Tu perfil',
+  collapseMenu:'Contraer menú',expandMenu:'Expandir menú',closeMenu:'Cerrar menú',openMenu:'Abrir menú',refresh:'Actualizar agendas',notifications:'Notificaciones',overlapsThisWeek:(n:number)=>`Hay ${n} eventos superpuestos esta semana.`,noNotifications:'Sin notificaciones. Tu agenda está al día.',
   connectAccount:'Conectar cuenta',
   retry:'Intentar de nuevo',seeAccounts:'Ver cuentas',loading:'Cargando tus agendas…',
   onboardingTitle:'Tu rutina empieza con una conexión.',onboardingText:'Añade tu primera cuenta de Google o Microsoft, o importa un informe de reuniones cuando tu empresa no permita conectar el calendario.',importReport:'Importar informe',connectFirst:'Conectar primera cuenta',

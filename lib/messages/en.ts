@@ -30,7 +30,7 @@ export const en:Messages={
   createEvent:'Create event',myCalendar:'My calendar',connectedAccounts:'Connected accounts',
   myCalendars:'MY CALENDARS',addCalendar:'Add calendar',editCalendar:(name:string)=>`Edit calendar ${name}`,hiddenCount:(n:number)=>n===1?'1 hidden calendar':`${n} hidden calendars`,showCalendar:(name:string)=>`Show calendar ${name}`,showAgain:'Show again',
   syncing:'Syncing…',synced:'Your connected calendars',help:'Help and getting started',personalSpace:'Your personal space',
-  collapseMenu:'Collapse menu',expandMenu:'Expand menu',closeMenu:'Close menu',openMenu:'Open menu',refresh:'Refresh calendars',notifications:'Notifications',overlapsThisWeek:(n:number)=>`There are ${n} overlapping events this week.`,noNotifications:'No notifications. Your calendar is up to date.',profile:'Your profile',
+  collapseMenu:'Collapse menu',expandMenu:'Expand menu',closeMenu:'Close menu',openMenu:'Open menu',refresh:'Refresh calendars',notifications:'Notifications',overlapsThisWeek:(n:number)=>`There are ${n} overlapping events this week.`,noNotifications:'No notifications. Your calendar is up to date.',
   connectAccount:'Connect account',
   retry:'Try again',seeAccounts:'See accounts',loading:'Loading your calendars…',
   onboardingTitle:'Your routine starts with a connection.',onboardingText:'Add your first Google or Microsoft account, or import a meeting report when your company doesn’t allow connecting the calendar.',importReport:'Import report',connectFirst:'Connect first account',
