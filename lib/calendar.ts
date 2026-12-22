@@ -1,5 +1,7 @@
 export type Account = { id: string; name: string; email: string; provider: 'Google' | 'Microsoft' | 'Importada'; color: string; visible: boolean; connectionId?: string; calendarId?: string; writable?: boolean; hidden?: boolean; sourceName?: string };
 export type CalendarEvent = { id: string; title: string; date: string; start: string; end: string; accountId: string; location: string; description: string; allDay?: boolean; editable?: boolean };
+// Imported calendars have no account e-mail (the server fills it with a fixed Portuguese label), so their subtitle is translated on display.
+export const accountDetail = (a: Pick<Account, 'provider' | 'email'>, importedLabel: string) => a.provider === 'Importada' ? importedLabel : a.email;
 export const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 export const minutes = (s: string) => Number(s.slice(0,2))*60 + Number(s.slice(3));
 // The grid is laid out in this fixed zone (labelled GMT−3), so "now" must be read in it too, not in the server's or browser's zone.

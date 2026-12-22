@@ -46,7 +46,7 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   // The calendar footer keeps the © Amon Corporation™ mark, without the decorative status dot.
   assert.equal(await evaluate("document.querySelector('.calendar-footer .trademark').textContent+':'+Boolean(document.querySelector('.calendar-footer .status-dot'))"),'© Amon Corporation™:false');
   // The week total is a single footer line in the day panel; with no time booked there is no bar.
-  assert.equal(await evaluate("document.querySelector('.day-panel .week-balance').textContent+':'+Boolean(document.querySelector('.week-balance .balance-bar'))"),'Your time this week0h:false');
+  assert.equal(await evaluate("document.querySelector('.day-panel .week-balance').textContent+':'+Boolean(document.querySelector('.week-balance .balance-bar'))"),'Booked this week0h:false');
   // Sidebar: one way to do each thing. Create event carries a single plus icon.
   assert.equal(await evaluate("document.querySelectorAll('.create-button svg').length+':'+document.querySelector('.create-button').textContent.trim()"),'1:Create event');
   // The accounts entry is short enough to never truncate in the sidebar.

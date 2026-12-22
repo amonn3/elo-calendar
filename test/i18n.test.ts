@@ -31,16 +31,39 @@ test('a saved language wins over the default',()=>{
  assert.equal(requestLocale(request('elo-session=x; elo-locale=pt')),'pt');
  assert.equal(requestLocale(request('elo-locale=es')),'es');
 });
-// Same keys, same array lengths and same function arity in every language, so no screen falls back to undefined.
-function shape(value:unknown):unknown{
- if(typeof value==='function')return `fn/${value.length}`;
- if(Array.isArray(value))return value.map(shape);
- if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,shape(v)]));
- return typeof value;
+// Key parity between pt (the source), en and es. The Messages type already rejects a missing or extra key at compile time,
+// but this also runs where only the test runner is used, reports every broken path by name (nested objects, array lengths
+// and function arity included) and checks that no message is empty, including what each function returns.
+type Leaf={path:string;kind:string;value:unknown};
+function leaves(value:unknown,path=''):Leaf[]{
+ if(typeof value==='function')return [{path,kind:`fn/${value.length}`,value}];
+ if(Array.isArray(value))return [{path,kind:`array/${value.length}`,value},...value.flatMap((v,i)=>leaves(v,`${path}[${i}]`))];
+ if(value&&typeof value==='object')return Object.entries(value).flatMap(([k,v])=>leaves(v,path?`${path}.${k}`:k));
+ return [{path,kind:typeof value,value}];
 }
-test('every language has exactly the Portuguese messages',()=>{
- assert.deepEqual(shape(messages.en),shape(messages.pt));
- assert.deepEqual(shape(messages.es),shape(messages.pt));
+function parity(source:unknown,target:unknown){
+ const a=new Map(leaves(source).map(l=>[l.path,l.kind])),b=new Map(leaves(target).map(l=>[l.path,l.kind]));
+ return {
+  missing:[...a.keys()].filter(k=>!b.has(k)),
+  extra:[...b.keys()].filter(k=>!a.has(k)),
+  mismatched:[...a].filter(([k,kind])=>b.has(k)&&b.get(k)!==kind).map(([k,kind])=>`${k}: ${kind} vs ${b.get(k)}`),
+ };
+}
+test('the parity check catches a nested key missing from a language',()=>{
+ const source={app:{title:'Título',count:(n:number)=>`${n}`,days:['SEG','TER']}};
+ assert.deepEqual(parity(source,{app:{count:(n:number)=>`${n}`,days:['MON','TUE']}}),{missing:['app.title'],extra:[],mismatched:[]});
+ assert.deepEqual(parity(source,{app:{title:'Title',count:()=>'',days:['MON'],more:'x'}}),{missing:['app.days[1]'],extra:['app.more'],mismatched:['app.count: fn/1 vs fn/0','app.days: array/2 vs array/1']});
+});
+for(const locale of ['en','es'] as const)test(`${locale} has exactly the Portuguese message keys`,()=>{
+ assert.deepEqual(parity(messages.pt,messages[locale]),{missing:[],extra:[],mismatched:[]});
+});
+test('no message is empty, and every message function returns text',()=>{
+ type MessageFn=(...args:unknown[])=>unknown;
+ const text=({kind,value}:Leaf)=>kind==='string'?value:kind.startsWith('fn/')?(value as MessageFn)(...Array.from({length:(value as MessageFn).length},(_,i)=>i===0?2:'x')):'';
+ for(const locale of ['pt','en','es'] as const){
+  const empty=leaves(messages[locale]).filter(l=>(l.kind==='string'||l.kind.startsWith('fn/'))&&!(typeof text(l)==='string'&&(text(l) as string).trim())).map(l=>l.path);
+  assert.deepEqual(empty,[],`${locale}: empty messages`);
+ }
 });
 test('translated messages are not left in Portuguese',()=>{
  for(const locale of ['en','es'] as const){

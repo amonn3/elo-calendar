@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eventPositions, overlaps, weekStart, addDays, dateKey, zonedClock, dateFromKey, calendarToday } from '../lib/calendar.ts';
+import { accountDetail, eventPositions, overlaps, weekStart, addDays, dateKey, zonedClock, dateFromKey, calendarToday } from '../lib/calendar.ts';
 const event={id:'a',title:'A',date:'2026-11-07',start:'10:00',end:'11:00',accountId:'one',description:'',location:''};
 test('conflicts are detected across accounts, but adjacent events do not conflict',()=>{
  assert.equal(overlaps(event,{...event,id:'b',accountId:'two',start:'10:30',end:'11:15'}),true);
@@ -54,4 +54,8 @@ test('today is the calendar-zone date, even when the runtime zone is already on 
  // 22:30 on the 12th in Brazil is 01:30 on the 13th in UTC.
  assert.equal(dateKey(calendarToday(new Date('2026-11-13T01:30:00Z'))),'2026-11-12');
  assert.equal(dateKey(calendarToday(new Date('2026-11-13T03:00:00Z'))),'2026-11-13');
+});
+test('imported calendars show a translated subtitle instead of the stored placeholder',()=>{
+ assert.equal(accountDetail({provider:'Importada',email:'Agenda importada'},'Imported calendar'),'Imported calendar');
+ assert.equal(accountDetail({provider:'Google',email:'ana@example.com'},'Imported calendar'),'ana@example.com');
 });
