@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, Link2, LoaderCircle, Trash2 } from 'lucide-react';
 import type { Account } from '../lib/calendar';
-import { dateFromKey } from '../lib/calendar';
+import { accountDetail, dateFromKey } from '../lib/calendar';
 import { MAX_ROLLING_DAYS, ROLLING_DAYS, SHARE_DURATIONS, shiftDateKey } from '../lib/free-slots';
 import { useI18n } from './i18n';
 import { Select } from './select';
@@ -13,7 +13,7 @@ type Mode = 'elo' | 'calendly';
 const jsonInit = (method: string, data?: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
 // Both modes share the same window (days and hours) and free-slot rules; the elo link also lets the owner choose the calendar that receives the event.
 export function ShareModal({ api, calendly, setCalendly, accounts, userName, today, onToast }: { api: Api; calendly: CalendlyStatus; setCalendly: (value: CalendlyStatus) => void; accounts: Account[]; userName: string; today: string; onToast: (message: string) => void }) {
-  const { t: { share: t }, intl } = useI18n();
+  const { t: { share: t, app }, intl } = useI18n();
   const writable = accounts.filter(a => a.writable && !a.hidden);
   const [mode, setMode] = useState<Mode>('elo');
   const [form, setForm] = useState({ title: t.defaultName(userName.split(' ')[0]), duration: 30, dateFrom: today, dateTo: shiftDateKey(today, 6), workStart: '09:00', workEnd: '18:00', weekdaysOnly: true, accountId: writable[0]?.id ?? '', requireApproval: false, rolling: false, rollingDays: ROLLING_DAYS });
@@ -68,7 +68,7 @@ export function ShareModal({ api, calendly, setCalendly, accounts, userName, tod
         <div className="share-row"><label>{t.workStart}<input type="time" required step={900} value={form.workStart} onChange={e => set('workStart', e.target.value)}/></label>
           <label>{t.workEnd}<input type="time" required step={900} value={form.workEnd} onChange={e => set('workEnd', e.target.value)}/></label>
           <label className="check-row"><input type="checkbox" checked={form.weekdaysOnly} onChange={e => set('weekdaysOnly', e.target.checked)}/> {t.weekdaysOnly}</label></div>
-        {mode === 'elo' ? (writable.length ? <label>{t.destination}<Select label={t.destination} value={form.accountId} onChange={id => set('accountId', id)} options={writable.map(a => ({ value: a.id, label: `${a.name} — ${a.email}` }))}/></label> : <p className="form-error">{t.noWritable}</p>)
+        {mode === 'elo' ? (writable.length ? <label>{t.destination}<Select label={t.destination} value={form.accountId} onChange={id => set('accountId', id)} options={writable.map(a => ({ value: a.id, label: `${a.name} — ${accountDetail(a, app.importedCalendar)}` }))}/></label> : <p className="form-error">{t.noWritable}</p>)
           : <p className="share-hint">{t.calendlyDestination}</p>}
         {/* Calendly confirms bookings on its own side, so approval exists only for elo links. */}
         {mode === 'elo' && <><label className="check-row"><input type="checkbox" checked={form.requireApproval} onChange={e => set('requireApproval', e.target.checked)}/> {t.requireApproval}</label><p className="share-hint">{t.requireApprovalHint}</p></>}
