@@ -27,7 +27,7 @@ export const pt={
   preferencesSaved:'Agenda atualizada no elo.',calendarHidden:'Agenda oculta. Ela não aparece mais na sua lista nem na grade.',hideFailed:'Não foi possível ocultar a agenda.',restored:(name:string)=>`“${name}” voltou para a sua lista.`,restoreFailed:'Não foi possível mostrar a agenda.',logoutFailed:'Não foi possível sair.',
   needWritable:'Conecte uma conta com permissão de edição para criar eventos.',titleRequired:'Dê um título ao evento.',endAfterStart:'O horário de término deve ser após o início.',chooseWritable:'Escolha uma agenda com permissão de edição.',
   savedLocal:'Evento salvo na agenda do elo.',savedRemote:'Evento salvo no calendário da conta.',saveFailed:'Não foi possível salvar.',deletedLocal:'Evento excluído da agenda do elo.',deletedRemote:'Evento excluído no calendário da conta.',deleteFailed:'Não foi possível excluir.',
-  createEvent:'Criar evento',myCalendar:'Meu calendário',connectedAccounts:'Contas conectadas',
+  createEvent:'Criar evento',myCalendar:'Meu calendário',accountsNav:'Contas',
   myCalendars:'MINHAS AGENDAS',addCalendar:'Adicionar agenda',editCalendar:(name:string)=>`Editar agenda ${name}`,hiddenCount:(n:number)=>n===1?'1 agenda oculta':`${n} agendas ocultas`,showCalendar:(name:string)=>`Mostrar agenda ${name}`,showAgain:'Mostrar de novo',
   syncing:'Sincronizando…',synced:'Suas agendas conectadas',help:'Ajuda e primeiros passos',personalSpace:'Seu espaço pessoal',
   collapseMenu:'Recolher menu',expandMenu:'Expandir menu',closeMenu:'Fechar menu',openMenu:'Abrir menu',refresh:'Atualizar agendas',notifications:'Notificações',overlapsThisWeek:(n:number)=>`Há ${n} eventos com sobreposição nesta semana.`,noNotifications:'Nenhuma notificação. Sua agenda está em dia.',

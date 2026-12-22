@@ -27,7 +27,7 @@ export const en:Messages={
   preferencesSaved:'Calendar updated in elo.',calendarHidden:'Calendar hidden. It no longer appears in your list or on the grid.',hideFailed:'Could not hide the calendar.',restored:(name:string)=>`“${name}” is back in your list.`,restoreFailed:'Could not show the calendar.',logoutFailed:'Could not sign out.',
   needWritable:'Connect an account with edit permission to create events.',titleRequired:'Give the event a title.',endAfterStart:'The end time must be after the start.',chooseWritable:'Choose a calendar with edit permission.',
   savedLocal:'Event saved to the elo calendar.',savedRemote:'Event saved to the account’s calendar.',saveFailed:'Could not save.',deletedLocal:'Event deleted from the elo calendar.',deletedRemote:'Event deleted from the account’s calendar.',deleteFailed:'Could not delete.',
-  createEvent:'Create event',myCalendar:'My calendar',connectedAccounts:'Connected accounts',
+  createEvent:'Create event',myCalendar:'My calendar',accountsNav:'Accounts',
   myCalendars:'MY CALENDARS',addCalendar:'Add calendar',editCalendar:(name:string)=>`Edit calendar ${name}`,hiddenCount:(n:number)=>n===1?'1 hidden calendar':`${n} hidden calendars`,showCalendar:(name:string)=>`Show calendar ${name}`,showAgain:'Show again',
   syncing:'Syncing…',synced:'Your connected calendars',help:'Help and getting started',personalSpace:'Your personal space',
   collapseMenu:'Collapse menu',expandMenu:'Expand menu',closeMenu:'Close menu',openMenu:'Open menu',refresh:'Refresh calendars',notifications:'Notifications',overlapsThisWeek:(n:number)=>`There are ${n} overlapping events this week.`,noNotifications:'No notifications. Your calendar is up to date.',
