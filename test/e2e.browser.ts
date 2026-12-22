@@ -42,6 +42,8 @@ test('real browser: login gate, signup, empty calendar, theme persistence, passw
   assert.equal(await evaluate("document.querySelectorAll('.event').length"),0);
   // Onboarding: one line of text, Connect account as the primary action and Import report as the secondary one.
   assert.equal(await evaluate("[document.querySelector('.onboarding-bar>p').textContent,document.querySelector('.onboarding-bar .primary-button').textContent.trim(),document.querySelector('.onboarding-bar .ghost-button').textContent.trim(),document.querySelectorAll('.onboarding-bar button').length].join('|')"),'Connect a calendar to get started.|Connect account|Import report|2');
+  // The calendar footer keeps the © Amon Corporation™ mark, without the decorative status dot.
+  assert.equal(await evaluate("document.querySelector('.calendar-footer .trademark').textContent+':'+Boolean(document.querySelector('.calendar-footer .status-dot'))"),'© Amon Corporation™:false');
   // The week total is a single footer line in the day panel; with no time booked there is no bar.
   assert.equal(await evaluate("document.querySelector('.day-panel .week-balance').textContent+':'+Boolean(document.querySelector('.week-balance .balance-bar'))"),'Your time this week0h:false');
   // Sidebar: one way to do each thing. Create event carries a single plus icon.
